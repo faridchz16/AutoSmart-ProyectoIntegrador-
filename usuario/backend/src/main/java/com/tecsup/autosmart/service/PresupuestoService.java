@@ -5,6 +5,7 @@ import com.tecsup.autosmart.exception.BadRequestException;
 import com.tecsup.autosmart.model.EstadoPresupuesto;
 import com.tecsup.autosmart.dto.PresupuestoRequest;
 import com.tecsup.autosmart.dto.PresupuestoResponse;
+import com.tecsup.autosmart.event.CitaEstadoEvent;
 import com.tecsup.autosmart.exception.ConflictException;
 import com.tecsup.autosmart.exception.ForbiddenException;
 import com.tecsup.autosmart.exception.NotFoundException;
@@ -16,6 +17,7 @@ import com.tecsup.autosmart.model.PresupuestoItem;
 import com.tecsup.autosmart.repository.CitaRepository;
 import com.tecsup.autosmart.repository.OrdenTrabajoRepository;
 import com.tecsup.autosmart.repository.PresupuestoRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,17 +37,20 @@ public class PresupuestoService {
     private final CitaRepository citaRepository;
     private final OrdenTrabajoService ordenService;
     private final DeficienciaService deficienciaService;
+    private final ApplicationEventPublisher eventos;
 
     public PresupuestoService(PresupuestoRepository presupuestoRepository,
                               OrdenTrabajoRepository ordenRepository,
                               CitaRepository citaRepository,
                               OrdenTrabajoService ordenService,
-                              DeficienciaService deficienciaService) {
+                              DeficienciaService deficienciaService,
+                              ApplicationEventPublisher eventos) {
         this.presupuestoRepository = presupuestoRepository;
         this.ordenRepository = ordenRepository;
         this.citaRepository = citaRepository;
         this.ordenService = ordenService;
         this.deficienciaService = deficienciaService;
+        this.eventos = eventos;
     }
 
     @Transactional
@@ -82,8 +87,12 @@ public class PresupuestoService {
         Cita cita = orden.getCita();
         cita.cambiarEstado(EstadoCita.ESPERA_APROBACION);
         citaRepository.save(cita);
+        Presupuesto guardado = presupuestoRepository.save(presupuesto);
 
-        return aRespuesta(presupuestoRepository.save(presupuesto));
+        eventos.publishEvent(new CitaEstadoEvent(cita.getIdCita(), cita.getTicket(), cita.getVehiculo().getPlaca(),
+                cita.getServicio().getNombre(), EstadoCita.ESPERA_APROBACION, total, cita.getCliente().getFcmToken()));
+
+        return aRespuesta(guardado);
     }
 
     @Transactional(readOnly = true)
