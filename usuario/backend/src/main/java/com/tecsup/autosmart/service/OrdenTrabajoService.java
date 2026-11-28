@@ -1,6 +1,7 @@
 package com.tecsup.autosmart.service;
 
 import com.tecsup.autosmart.dto.OrdenTrabajoResponse;
+import com.tecsup.autosmart.event.CitaEstadoEvent;
 import com.tecsup.autosmart.exception.ConflictException;
 import com.tecsup.autosmart.exception.ForbiddenException;
 import com.tecsup.autosmart.exception.NotFoundException;
@@ -9,6 +10,7 @@ import com.tecsup.autosmart.model.EstadoCita;
 import com.tecsup.autosmart.model.OrdenTrabajo;
 import com.tecsup.autosmart.repository.CitaRepository;
 import com.tecsup.autosmart.repository.OrdenTrabajoRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,10 +26,13 @@ public class OrdenTrabajoService {
 
     private final CitaRepository citaRepository;
     private final OrdenTrabajoRepository ordenRepository;
+    private final ApplicationEventPublisher eventos;
 
-    public OrdenTrabajoService(CitaRepository citaRepository, OrdenTrabajoRepository ordenRepository) {
+    public OrdenTrabajoService(CitaRepository citaRepository, OrdenTrabajoRepository ordenRepository,
+                               ApplicationEventPublisher eventos) {
         this.citaRepository = citaRepository;
         this.ordenRepository = ordenRepository;
+        this.eventos = eventos;
     }
 
     @Transactional
@@ -51,8 +56,12 @@ public class OrdenTrabajoService {
         OrdenTrabajo orden = new OrdenTrabajo();
         orden.setCita(cita);
         orden.setFechaInicio(LocalDateTime.now(ZONA_LIMA).withNano(0));
+        OrdenTrabajo guardada = ordenRepository.save(orden);
 
-        return aRespuesta(ordenRepository.save(orden));
+        eventos.publishEvent(new CitaEstadoEvent(cita.getIdCita(), cita.getTicket(), cita.getVehiculo().getPlaca(),
+                cita.getServicio().getNombre(), EstadoCita.EN_PROCESO, null, cita.getCliente().getFcmToken()));
+
+        return aRespuesta(guardada);
     }
 
     @Transactional(readOnly = true)
