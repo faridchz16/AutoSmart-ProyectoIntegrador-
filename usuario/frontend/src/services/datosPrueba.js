@@ -216,6 +216,22 @@ export async function eliminarHorario(id) {
   horarios = horarios.filter((h) => h.idHorario !== id);
 }
 
+// Como PUT /mechanics/me/schedule/week: valida todo y recién entonces reemplaza la semana
+export async function reemplazarSemana(semana) {
+  await esperar(500);
+  const ordenados = [...semana].sort((a, b) => a.diaSemana - b.diaSemana || a.horaInicio.localeCompare(b.horaInicio));
+  ordenados.forEach((t, i) => {
+    if (!t.diaSemana || !t.horaInicio || !t.horaFin) throw Object.assign(new Error("Cada tramo necesita diaSemana, horaInicio y horaFin"), { status: 400 });
+    if (t.horaFin <= t.horaInicio) throw Object.assign(new Error("La hora de fin debe ser posterior a la hora de inicio"), { status: 400 });
+    const previo = ordenados[i - 1];
+    if (previo && previo.diaSemana === t.diaSemana && t.horaInicio < previo.horaFin) {
+      throw Object.assign(new Error("El horario se cruza con otro rango registrado ese dia"), { status: 409 });
+    }
+  });
+  horarios = ordenados.map((t) => ({ idHorario: siguienteHorario++, ...t }));
+  return horarios.map((h) => ({ ...h }));
+}
+
 /* ---------- Fechas bloqueadas del mecánico ---------- */
 
 let bloqueos = [];
@@ -1093,9 +1109,33 @@ export async function obtenerKardex(idMaterial) {
   return movimientos.filter((x) => x.idMaterial === Number(idMaterial)).map((x) => ({ ...x }));
 }
 
-export async function listarMateriales() {
+export async function listarMateriales(incluirInactivos = false) {
   await esperar();
-  return materiales.map(copiaMaterial).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  return materiales
+    .filter((m) => incluirInactivos || m.activo !== false)
+    .map((m) => ({ ...copiaMaterial(m), activo: m.activo !== false }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+}
+
+// Borrado lógico como el backend: 409 con solicitudes pendientes o si ya estaba eliminado
+export async function eliminarMaterial(id) {
+  await esperar(400);
+  const material = materiales.find((m) => m.idMaterial === Number(id));
+  if (!material) throw Object.assign(new Error("Material no encontrado"), { status: 404 });
+  if (material.activo === false) throw Object.assign(new Error("El material ya fue eliminado"), { status: 409 });
+  if (solicitudesAlmacen.some((s) => s.idMaterial === material.idMaterial && s.estado === "PENDIENTE")) {
+    throw Object.assign(new Error("El material tiene solicitudes pendientes"), { status: 409 });
+  }
+  material.activo = false;
+}
+
+export async function reactivarMaterial(id) {
+  await esperar(400);
+  const material = materiales.find((m) => m.idMaterial === Number(id));
+  if (!material) throw Object.assign(new Error("Material no encontrado"), { status: 404 });
+  if (material.activo !== false) throw Object.assign(new Error("El material ya esta activo"), { status: 409 });
+  material.activo = true;
+  return { ...copiaMaterial(material), activo: true };
 }
 
 export async function crearMaterial(datos) {

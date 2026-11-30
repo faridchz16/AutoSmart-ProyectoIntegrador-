@@ -1,0 +1,232 @@
+/* ===== Portada de bienvenida del inicio de cada panel ===== */
+
+.bnv {
+  --bnv-fondo: #0b1b3a;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  min-height: 270px;
+  margin-bottom: 26px;
+  overflow: hidden;
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(59, 130, 246, 0.28) 0%, transparent 55%),
+    linear-gradient(135deg, #0b1b3a 0%, #102a5c 100%);
+  color: #fff;
+  box-shadow: 0 18px 40px -22px rgba(11, 27, 58, 0.65);
+  isolation: isolate;
+}
+
+/* Foto: ocupa la parte derecha y se funde poco a poco con el fondo azul */
+.bnv-foto {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 34%;
+}
+.bnv-foto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.12) 14%, rgba(0, 0, 0, 0.45) 30%, rgba(0, 0, 0, 0.82) 46%, #000 60%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.12) 14%, rgba(0, 0, 0, 0.45) 30%, rgba(0, 0, 0, 0.82) 46%, #000 60%);
+  animation: bnv-foto 1.1s ease both;
+}
+.bnv-foto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 55%, rgba(11, 27, 58, 0.45) 100%);
+}
+
+@keyframes bnv-foto {
+  from { opacity: 0; transform: scale(1.05); }
+  to { opacity: 1; transform: none; }
+}
+
+.bnv-texto {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px 8px 32px 36px;
+}
+
+.bnv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+  color: #b9c8e6;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.bnv-rol {
+  padding: 4px 11px;
+  border: 1px solid rgba(147, 180, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(17, 80, 232, 0.35);
+  color: #dfe8ff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bnv h2 {
+  margin: 0;
+  font-family: "Sora", "Manrope", sans-serif;
+  font-size: clamp(1.6rem, 1.1rem + 1.6vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.bnv-nombre {
+  background: linear-gradient(90deg, #9cc0ff, #e2ecff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bnv-mensaje {
+  max-width: 46ch;
+  margin: 0;
+  color: #c9d6ef;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+/* Datos rápidos */
+.bnv-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bnv-datos li > a,
+.bnv-datos li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 118px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  color: inherit;
+  text-decoration: none;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.bnv-datos li > a:hover {
+  border-color: rgba(147, 180, 255, 0.6);
+  background: rgba(255, 255, 255, 0.13);
+  transform: translateY(-1px);
+}
+.bnv-datos li > a:focus-visible,
+.bnv-btn:focus-visible {
+  outline: 3px solid #93b4ff;
+  outline-offset: 2px;
+}
+.bnv-datos strong {
+  font-family: "Sora", "Manrope", sans-serif;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+.bnv-datos span {
+  color: #b9c8e6;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.bnv-datos li.alerta > a,
+.bnv-datos li.alerta > div {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.12);
+}
+.bnv-datos li.alerta strong { color: #fde68a; }
+
+.bnv-cargando {
+  display: inline-block;
+  width: 42px;
+  height: 1em;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.1));
+  background-size: 200% 100%;
+  vertical-align: middle;
+  animation: bnv-brillo 1.2s linear infinite;
+}
+@keyframes bnv-brillo {
+  to { background-position: -200% 0; }
+}
+
+/* Accesos */
+.bnv-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+.bnv-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 12px;
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.2s, transform 0.2s;
+}
+.bnv-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.bnv-btn.principal {
+  border-color: transparent;
+  background: linear-gradient(135deg, #1150e8, #3b82f6);
+  box-shadow: 0 10px 22px -10px rgba(59, 130, 246, 0.9);
+}
+.bnv-btn.principal:hover { transform: translateY(-1px); background: linear-gradient(135deg, #0e46d0, #2f74ea); }
+
+/* ---------- Pantallas medianas y celulares: la foto pasa al fondo ---------- */
+@media (max-width: 980px) {
+  .bnv {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .bnv-foto { left: 0; }
+  .bnv-foto img {
+    -webkit-mask-image: none;
+    mask-image: none;
+    opacity: 0.38;
+  }
+  .bnv-foto::after {
+    background: linear-gradient(100deg, rgba(11, 27, 58, 0.96) 0%, rgba(11, 27, 58, 0.8) 55%, rgba(11, 27, 58, 0.45) 100%);
+  }
+  .bnv-texto { padding: 28px 24px; }
+}
+
+@media (max-width: 520px) {
+  .bnv { border-radius: 18px; margin-bottom: 20px; }
+  .bnv-texto { padding: 24px 18px; gap: 12px; }
+  .bnv-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+  .bnv-datos li > a,
+  .bnv-datos li > div { min-width: 0; padding: 9px 11px; }
+  .bnv-datos strong { font-size: 1.12rem; }
+  .bnv-acciones { flex-direction: column; }
+  .bnv-btn { justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bnv-foto img,
+  .bnv-cargando { animation: none; }
+}

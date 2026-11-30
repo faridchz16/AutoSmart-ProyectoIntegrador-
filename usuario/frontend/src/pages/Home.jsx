@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ChatBot from "../components/ChatBot";
 import { sesionActiva, obtenerUsuario, panelDeRol } from "../services/sesion";
+import fotoAri from "../assets/ari/ari-saludo.webp";
 import "./Home.css";
 
 /* ---------- Utilidades ---------- */
@@ -274,8 +275,8 @@ const CONFIANZA = [
   },
   {
     icono: "chat",
-    titulo: "Un asistente a tu lado",
-    texto: "Resuelve tus dudas sobre servicios y kilometraje a cualquier hora, sin esperar.",
+    titulo: "Ari, tu asistente",
+    texto: "Ari resuelve tus dudas sobre servicios y kilometraje a cualquier hora, sin esperar.",
   },
   {
     icono: "precio",
@@ -398,13 +399,13 @@ function Home() {
               </h1>
               <p className="hero-lead">
                 AutoSmart reúne tus vehículos, los servicios y el control de kilometraje en un solo lugar.
-                Con mecánicos verificados y un asistente integrado que te responde al instante.
+                Con mecánicos verificados y Ari, un asistente integrado que te responde al instante.
               </p>
 
               <div className="hero-cta">
                 <Link to="/registro" className="btn btn-solid btn-lg">Crear cuenta</Link>
                 <button type="button" className="btn btn-outline btn-lg" onClick={() => chatRef.current?.abrir()}>
-                  {ICONOS.chat} Hablar con el asistente
+                  {ICONOS.chat} Hablar con Ari
                 </button>
               </div>
 
@@ -565,7 +566,7 @@ function Home() {
                 </ul>
                 <div className="sen-acciones">
                   <button type="button" className="btn btn-blanco" onClick={() => chatRef.current?.preguntar(actual.pregunta)}>
-                    {ICONOS.chat} Preguntar al asistente
+                    {ICONOS.chat} Preguntarle a Ari
                   </button>
                   <a href="#servicios" className="btn btn-outline">Ver servicios</a>
                 </div>
@@ -602,10 +603,10 @@ function Home() {
           <div className="wrap">
             <Reveal className="asistente">
               <div className="asistente-texto">
-                <span className="asistente-icono">{ICONOS.chat}</span>
-                <h2>Resuelve tus dudas sin esperar</h2>
+                <img className="asistente-ari" src={fotoAri} alt="Ari, el asistente de AutoSmart" width="220" height="153" />
+                <h2>Conoce a Ari, tu asistente</h2>
                 <p className="section-lead">
-                  El asistente responde a cualquier hora sobre servicios y precios referenciales, el horario, las preguntas
+                  Ari responde a cualquier hora sobre servicios y precios referenciales, el horario, las preguntas
                   frecuentes y el estado de tu vehículo. Si necesitas a una persona, te deriva con un asesor.
                 </p>
               </div>

@@ -8,13 +8,14 @@ import {
   ANIO_MINIMO,
   KM_MAXIMO,
   MAX_TEXTO,
-  MARCAS,
 } from "../../services/vehiculosService";
+import SelectorMarca from "./SelectorMarca";
 import { hoyLima } from "../../utils/fechas";
 
 /* Formulario para registrar o editar un vehículo (CLI-02). Mismas reglas que VehiculoService:
    - placa ABC-123, única en el sistema y fija una vez registrada
-   - marca, modelo y año obligatorios; el kilometraje nunca baja del último registrado */
+   - marca, modelo y año obligatorios; el kilometraje nunca baja del último registrado
+   La marca se elige con un buscador de todas las marcas del Perú (o se escribe si no está en la lista). */
 
 const ANIO_MAXIMO = Number(hoyLima().slice(0, 4)) + 1;
 const soloDigitos = (t) => t.replace(/\D/g, "");
@@ -128,12 +129,18 @@ function FormVehiculo({ vehiculo, alGuardar, alCancelar }) {
       <div className="campo-doble">
         <div className="campo">
           <label htmlFor="veh-marca">Marca</label>
-          <input {...props("marca")} list="veh-marcas" autoComplete="off" maxLength={MAX_TEXTO} placeholder="Ej. Toyota" autoFocus={editando} onChange={cambiar("marca")} />
-          <datalist id="veh-marcas">
-            {MARCAS.map((m) => (
-              <option key={m} value={m} />
-            ))}
-          </datalist>
+          <SelectorMarca
+            id="veh-marca"
+            valor={datos.marca}
+            alCambiar={(marca) => {
+              setDatos((d) => ({ ...d, marca }));
+              setErrores((x) => ({ ...x, marca: undefined }));
+              setErrorGeneral("");
+            }}
+            invalido={!!errores.marca}
+            descripcion={errores.marca ? "veh-marca-error" : undefined}
+            autoFocus={editando}
+          />
           {ayuda("marca")}
         </div>
         <div className="campo">

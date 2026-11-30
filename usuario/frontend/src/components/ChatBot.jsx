@@ -2,10 +2,11 @@ import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { enviarMensaje, formatoSoles } from "../services/chatbotService";
 import { ESTADOS_CITA } from "../services/agendaService";
+import fotoAri from "../assets/ari/ari.webp";
 import "./ChatBot.css";
 
 /* ------------------------------------------------------------------
-   Asistente AutoSmart (TEC4.1)
+   Ari, el asistente de AutoSmart (TEC4.1)
    Conversa con el chatbot del backend (POST /chatbot/messages), el mismo que usa la app:
    servicios, horario, preguntas frecuentes, cotización referencial, estado del vehículo,
    agendar una cita y hablar con un asesor. Muestra las opciones rápidas que devuelve el servidor
@@ -15,7 +16,7 @@ import "./ChatBot.css";
 ------------------------------------------------------------------- */
 
 const SALUDO =
-  "Hola, soy el asistente de AutoSmart. Puedo contarte sobre nuestros servicios y precios, el horario, las preguntas frecuentes o el estado de tu vehículo. ¿Qué necesitas?";
+  "¡Hola! Soy Ari, el asistente de AutoSmart. Puedo contarte sobre nuestros servicios y precios, el horario, las preguntas frecuentes o el estado de tu vehículo. ¿Qué necesitas?";
 
 const SUGERENCIAS = [
   "¿Qué servicios ofrecen?",
@@ -82,7 +83,7 @@ const REGLAS = [
 ];
 
 const SIN_CONEXION =
-  "No pude conectarme con el asistente en este momento. Inténtalo en unos minutos o escríbenos desde la app.";
+  "No pude conectarme en este momento. Inténtalo en unos minutos o escríbenos desde la app.";
 
 // Consejo de mantenimiento que coincide con la pregunta (null si ninguno)
 function consejoLocal(texto) {
@@ -154,13 +155,6 @@ function TarjetaDatos({ intencion, datos }) {
   }
   return null;
 }
-
-const IconoChat = () => (
-  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 8.7 8.7 0 0 1-3.6-.8L3 20l1.2-4.6A8.1 8.1 0 0 1 3.5 11.5 8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3Z" />
-    <path d="M8 11h.01M12 11h.01M16 11h.01" />
-  </svg>
-);
 
 const IconoCerrar = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -241,18 +235,18 @@ function ChatBot({ ref }) {
   return (
     <>
       {abierto && (
-        <section className="chat-panel" role="dialog" aria-label="Asistente de AutoSmart">
+        <section className="chat-panel" role="dialog" aria-label="Ari, asistente de AutoSmart">
           <header className="chat-head">
             <span className="chat-avatar" aria-hidden="true">
-              <img src="/logo-white.png" alt="" />
+              <img src={fotoAri} alt="" />
             </span>
             <div className="chat-title">
-              <strong>Asistente AutoSmart</strong>
+              <strong>Ari</strong>
               <span>
-                <i className="chat-dot" aria-hidden="true" /> En línea
+                <i className="chat-dot" aria-hidden="true" /> Asistente de AutoSmart · En línea
               </span>
             </div>
-            <button type="button" className="chat-close" onClick={() => setAbierto(false)} aria-label="Cerrar el asistente">
+            <button type="button" className="chat-close" onClick={() => setAbierto(false)} aria-label="Cerrar el chat con Ari">
               <IconoCerrar />
             </button>
           </header>
@@ -260,14 +254,18 @@ function ChatBot({ ref }) {
           <div className="chat-list" ref={listaRef} aria-live="polite">
             {mensajes.map((m, i) => (
               <div key={i} className={`chat-fila chat-fila-${m.de}`}>
+                {m.de === "bot" && mensajes[i - 1]?.de !== "bot" && <img className="chat-fila-ari" src={fotoAri} alt="" />}
                 <p className={`chat-msg chat-msg-${m.de}${m.error ? " chat-msg-error" : ""}`}>{m.texto}</p>
                 <TarjetaDatos intencion={m.intencion} datos={m.datos} />
               </div>
             ))}
             {escribiendo && (
-              <p className="chat-msg chat-msg-bot chat-typing" aria-label="El asistente está escribiendo">
-                <span /><span /><span />
-              </p>
+              <div className="chat-fila chat-fila-bot">
+                <img className="chat-fila-ari" src={fotoAri} alt="" />
+                <p className="chat-msg chat-msg-bot chat-typing" aria-label="Ari está escribiendo">
+                  <span /><span /><span />
+                </p>
+              </div>
             )}
             {!escribiendo && opciones.length > 0 && (
               <div className="chat-chips">
@@ -301,15 +299,15 @@ function ChatBot({ ref }) {
               <IconoEnviar />
             </button>
           </form>
-          <p className="chat-note">Asistente automático. Los precios son referenciales y los consejos, orientativos.</p>
+          <p className="chat-note">Ari es un asistente automático. Los precios son referenciales y los consejos, orientativos.</p>
         </section>
       )}
 
       {!abierto && (
         <div className="chat-launcher-wrap">
-          <span className="chat-hint">¿Necesitas ayuda?</span>
-          <button type="button" className="chat-launcher" onClick={() => setAbierto(true)} aria-label="Abrir el asistente de AutoSmart">
-            <IconoChat />
+          <span className="chat-hint">¿Dudas? Pregúntale a Ari</span>
+          <button type="button" className="chat-launcher" onClick={() => setAbierto(true)} aria-label="Abrir el chat con Ari, el asistente de AutoSmart">
+            <img src={fotoAri} alt="" />
           </button>
         </div>
       )}

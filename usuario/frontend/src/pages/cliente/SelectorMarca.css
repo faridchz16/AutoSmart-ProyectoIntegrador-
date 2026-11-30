@@ -1,0 +1,59 @@
+/* ===== Selector de marca con buscador ===== */
+
+.marca-combo { position: relative; }
+.campo .marca-combo input { padding-right: 40px; }
+.marca-flecha {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6b88;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.marca-flecha:hover:not(:disabled) { background: #eef2f9; color: #1150e8; }
+
+.marca-lista {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #d6e0f2;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 32px rgba(11, 27, 58, 0.16);
+  list-style: none;
+}
+.marca-lista ul { margin: 0 0 4px; padding: 0; list-style: none; }
+.marca-grupo {
+  display: block;
+  padding: 8px 10px 4px;
+  color: #7a8aa6;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.marca-lista [role="option"] {
+  padding: 9px 10px;
+  border-radius: 8px;
+  color: #0b1b3a;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.marca-lista [role="option"].activa { background: #eef4ff; color: #1150e8; }
+.marca-lista [role="option"].elegida { font-weight: 800; }
+.marca-lista [role="option"].elegida::after { content: " ✓"; color: #1150e8; }
+.marca-lista [role="option"].otra { margin-top: 4px; border-top: 1px solid #eef2f9; border-radius: 0 0 8px 8px; color: #3b4a66; }
+.marca-vacia { padding: 10px; color: #7a8aa6; font-size: 0.86rem; }
+
+/* La animación de entrada de la modal deja un "transform" que recortaría la lista; aquí solo se anima al entrar */
+.modal[open]:has(.marca-combo) { animation-fill-mode: backwards; }

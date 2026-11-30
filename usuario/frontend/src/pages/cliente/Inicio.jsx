@@ -1,19 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { obtenerPerfil, primerNombre } from "../../services/perfilClienteService";
+import { obtenerPerfil } from "../../services/perfilClienteService";
 import { obtenerUsuario } from "../../services/sesion";
-import { ENLACES_CLIENTE } from "../../layouts/enlacesCliente";
-import { proximaCita, listarMisCitas, ESTADOS_CITA_CLIENTE } from "../../services/citasClienteService";
+import { proximaCita, listarMisCitas, ESTADOS_CITA_CLIENTE, ESTADOS_ACTIVOS } from "../../services/citasClienteService";
+import { listarVehiculos, formatoKm } from "../../services/vehiculosService";
+import Bienvenida from "../../components/Bienvenida";
+import { nombreCorto } from "../../utils/bienvenida";
+import fotoCliente from "../../assets/bienvenida/cliente.webp";
 import { fechaLarga, hora12 } from "../../services/reservaService";
 import "./Cliente.css";
+import "../../components/PanelesInicio.css";
 
-/* Inicio del panel del cliente: saludo, lo que necesita su respuesta (presupuesto por aprobar o servicio por pagar),
-   aviso si falta el teléfono, su próxima cita y accesos a cada sección. */
+/* Inicio del panel del cliente: portada de bienvenida con sus datos, lo que necesita su respuesta (presupuesto por aprobar o servicio por pagar),
+   aviso si falta el teléfono, su próxima cita y sus vehículos (con acceso al historial de cada uno). */
 function Inicio() {
   const [perfil, setPerfil] = useState(null);
   const [proxima, setProxima] = useState({ cargada: false, cita: null });
   const [pendientes, setPendientes] = useState([]);
-  const secciones = ENLACES_CLIENTE.filter((e) => !e.fin);
+  const [citas, setCitas] = useState(null); // null mientras carga
+  const [vehiculos, setVehiculos] = useState(null);
 
   useEffect(() => {
     let vigente = true;
@@ -24,21 +29,66 @@ function Inicio() {
       .then((cita) => vigente && setProxima({ cargada: true, cita }))
       .catch(() => vigente && setProxima({ cargada: true, cita: null }));
     listarMisCitas()
-      .then((lista) => vigente && setPendientes(lista.filter((c) => c.estado === "ESPERA_APROBACION" || c.estado === "FINALIZADA")))
-      .catch(() => vigente && setPendientes([]));
+      .then((lista) => {
+        if (!vigente) return;
+        setCitas(lista);
+        setPendientes(lista.filter((c) => c.estado === "ESPERA_APROBACION" || c.estado === "FINALIZADA"));
+      })
+      .catch(() => vigente && setCitas(false));
+    listarVehiculos()
+      .then((lista) => vigente && setVehiculos(lista))
+      .catch(() => vigente && setVehiculos(false));
     return () => {
       vigente = false;
     };
   }, []);
 
-  const nombre = primerNombre(perfil?.nombre) || obtenerUsuario()?.correo?.split("@")[0] || "";
+  const nombre = nombreCorto(perfil?.nombre, obtenerUsuario()?.correo);
+  const datos = [
+    vehiculos !== false && {
+      valor: vehiculos ? vehiculos.length : null,
+      etiqueta: vehiculos?.length === 1 ? "vehículo registrado" : "vehículos registrados",
+      to: "/cliente/vehiculos",
+      alerta: vehiculos?.length === 0,
+    },
+    citas !== false && {
+      valor: citas ? citas.filter((c) => ESTADOS_ACTIVOS.includes(c.estado)).length : null,
+      etiqueta: "citas en curso",
+      to: "/cliente/citas",
+    },
+    citas !== false && {
+      valor: citas ? citas.filter((c) => c.estado === "PAGADO").length : null,
+      etiqueta: "servicios realizados",
+      to: "/cliente/citas",
+    },
+  ].filter(Boolean);
+  const sinVehiculos = vehiculos?.length === 0;
 
   return (
     <>
-      <div className="adm-intro">
-        <h2>Hola, {nombre}</h2>
-        <p>Desde aquí gestionas tus vehículos, tus citas y el mantenimiento de tu auto.</p>
-      </div>
+      <Bienvenida
+        rol="CLIENTE"
+        nombre={nombre}
+        foto={fotoCliente}
+        enfoque="78% 60%"
+        mensaje={
+          sinVehiculos
+            ? "Registra tu vehículo para reservar tu primera cita y seguir su mantenimiento en línea."
+            : "Reserva tus citas, sigue el trabajo del mecánico en tiempo real y paga en línea."
+        }
+        datos={datos}
+        acciones={
+          sinVehiculos
+            ? [
+                { texto: "Registrar mi vehículo", to: "/cliente/vehiculos", principal: true },
+                { texto: "Mis citas", to: "/cliente/citas" },
+              ]
+            : [
+                { texto: "Reservar una cita", to: "/cliente/reservar", principal: true },
+                { texto: "Mis citas", to: "/cliente/citas" },
+              ]
+        }
+      />
 
       {pendientes.map((c) =>
         c.estado === "FINALIZADA" ? (
@@ -84,18 +134,43 @@ function Inicio() {
           </Link>
         ))}
 
-      <div className="adm-cards">
-        {secciones.map((s) => (
-          <Link key={s.to} to={s.to} className="adm-card">
-            <span className="adm-card-icono">{s.icono}</span>
-            <h3>{s.texto}</h3>
-            <p>{s.descripcion}</p>
-            <span className="adm-mas">
-              Abrir <span aria-hidden="true">→</span>
-            </span>
-          </Link>
-        ))}
-      </div>
+      {vehiculos !== false && (
+        <section className="ini-panel" aria-labelledby="ini-vehiculos">
+          <div className="ini-cab">
+            <h3 id="ini-vehiculos">
+              Mis vehículos {vehiculos?.length > 0 && <span className="ini-cab-num">{vehiculos.length}</span>}
+            </h3>
+            <Link to="/cliente/vehiculos" className="ini-ver">
+              Administrar →
+            </Link>
+          </div>
+          {vehiculos === null ? (
+            <div className="ini-cargando" aria-label="Cargando">
+              <span />
+              <span />
+            </div>
+          ) : (
+            <div className="ini-vehiculos">
+              {vehiculos.map((v) => (
+                <Link key={v.id} to={`/cliente/vehiculos/${v.id}/historial`} className="ini-vehiculo">
+                  <span className="ini-placa">{v.placa}</span>
+                  <strong>
+                    {v.marca} {v.modelo}
+                  </strong>
+                  <span>
+                    {v.anio ? `${v.anio} · ` : ""}
+                    {formatoKm(v.kilometraje)}
+                  </span>
+                  <span className="ini-ver">Ver historial →</span>
+                </Link>
+              ))}
+              <Link to="/cliente/vehiculos" className="ini-vehiculo nuevo">
+                + Registrar {vehiculos.length ? "otro vehículo" : "mi vehículo"}
+              </Link>
+            </div>
+          )}
+        </section>
+      )}
     </>
   );
 }

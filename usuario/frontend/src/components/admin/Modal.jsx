@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import "./admin-ui.css";
 
-/* Ventana modal accesible (usa <dialog>): Esc y clic fuera la cierran.
+/* Ventana modal accesible (usa <dialog>): Esc y clic fuera la cierran; al abrir un formulario, el foco va a su primer campo.
    El contenido se monta solo mientras está abierta, así los formularios se reinician. */
 function Modal({ abierto, alCerrar, titulo, children, pequeno = false }) {
   const ref = useRef(null);
@@ -10,7 +10,12 @@ function Modal({ abierto, alCerrar, titulo, children, pequeno = false }) {
   useEffect(() => {
     const dialogo = ref.current;
     if (!dialogo) return;
-    if (abierto && !dialogo.open) dialogo.showModal();
+    if (abierto && !dialogo.open) {
+      dialogo.showModal();
+      // Con mouse, el cursor va directo al primer campo del formulario (en celular no, para no abrir el teclado)
+      const campo = dialogo.querySelector(".modal-caja form :is(input, select, textarea):not([disabled], [readonly], [type=hidden], [type=checkbox], [type=radio])");
+      if (campo && window.matchMedia?.("(pointer: fine)").matches) campo.focus();
+    }
     if (!abierto && dialogo.open) dialogo.close();
   }, [abierto]);
 

@@ -400,7 +400,8 @@ export async function enviarPresupuesto(idOrden, { descripcion, items }) {
 // Materiales del almacén para elegir repuestos (se piden una vez por pantalla)
 export async function listarMaterialesTaller() {
   const datos = prueba.DATOS_PRUEBA ? await prueba.listarMaterialesTaller() : await apiFetch("/materials");
-  return (Array.isArray(datos) ? datos : []).map((m) => ({
+  // Los materiales eliminados por el administrador no se ofrecen (el backend ya los excluye; esto es por si acaso)
+  return (Array.isArray(datos) ? datos : []).filter((m) => m.activo !== false).map((m) => ({
     id: m.idMaterial ?? m.id,
     codigo: String(m.codigo ?? "").toUpperCase(),
     nombre: m.nombre ?? "",

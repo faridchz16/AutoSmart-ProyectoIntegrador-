@@ -1,0 +1,235 @@
+/* ===== Paneles del inicio (debajo de la portada de bienvenida) =====
+   Información del día en lugar de repetir el menú: citas de hoy, la semana del mecánico, alertas y vehículos. */
+
+.ini-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.ini-col { display: grid; gap: 18px; min-width: 0; }
+
+.ini-panel {
+  min-width: 0;
+  border: 1px solid #e3e9f5;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 10px 28px -24px rgba(11, 27, 58, 0.5);
+}
+.ini-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #eef2f9;
+}
+.ini-cab h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #0b1b3a;
+  font-family: "Sora", "Manrope", sans-serif;
+  font-size: 1.02rem;
+}
+.ini-cab-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #e9f0ff;
+  color: #1150e8;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.ini-cab-num.alerta { background: #ffe4e6; color: #be123c; }
+.ini-ver {
+  flex-shrink: 0;
+  color: #1150e8;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ini-ver:hover { text-decoration: underline; }
+.ini-ver:focus-visible,
+.ini-fila:focus-visible,
+.ini-vehiculo:focus-visible { outline: 3px solid #93b4ff; outline-offset: 2px; border-radius: 10px; }
+
+/* Lista de citas */
+.ini-lista { margin: 0; padding: 6px 8px 8px; list-style: none; }
+.ini-fila {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+a.ini-fila:hover { background: #f4f7fd; }
+.ini-lista li + li { border-top: 1px solid #f0f3f9; }
+.ini-hora { display: flex; flex-direction: column; color: #0b1b3a; font-variant-numeric: tabular-nums; }
+.ini-hora strong { font-size: 1rem; }
+.ini-hora span { color: #7a88a3; font-size: 0.78rem; }
+.ini-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ini-info strong { overflow: hidden; color: #1c2a45; font-size: 0.94rem; text-overflow: ellipsis; white-space: nowrap; }
+.ini-info span { overflow: hidden; color: #5b6b88; font-size: 0.84rem; text-overflow: ellipsis; white-space: nowrap; }
+.ini-fila.siguiente { background: #f2f6ff; box-shadow: inset 3px 0 0 #1150e8; }
+.ini-marca-sig {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #1150e8;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+/* Estado de la cita */
+.ini-estado {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef2f9;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ini-estado.est-PENDIENTE { background: #fef3c7; color: #92400e; }
+.ini-estado.est-CONFIRMADA { background: #d1fae5; color: #065f46; }
+.ini-estado.est-EN_PROCESO { background: #dbeafe; color: #1e40af; }
+.ini-estado.est-ESPERA_APROBACION { background: #ede9fe; color: #6b21a8; }
+.ini-estado.est-FINALIZADA { background: #ccfbf1; color: #115e59; }
+.ini-estado.est-PAGADO { background: #dcfce7; color: #166534; }
+.ini-estado.est-RECHAZADA { background: #ffe4e6; color: #9f1239; }
+.ini-estado.est-CANCELADA { background: #e2e8f0; color: #475569; }
+
+/* Vacío, cargando y error */
+.ini-vacio {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 22px 20px 24px;
+  color: #5b6b88;
+  font-size: 0.92rem;
+}
+.ini-vacio strong { color: #1c2a45; font-size: 0.98rem; }
+.ini-vacio p { margin: 0; }
+.ini-vacio .btn { margin-top: 6px; }
+.ini-cargando { display: grid; gap: 10px; padding: 18px 20px 22px; }
+.ini-cargando span {
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #f1f4fa, #e6ecf6, #f1f4fa);
+  background-size: 200% 100%;
+  animation: ini-brillo 1.2s linear infinite;
+}
+@keyframes ini-brillo { to { background-position: -200% 0; } }
+
+/* Semana del mecánico */
+.ini-semana { display: grid; gap: 4px; margin: 0; padding: 12px 20px 18px; list-style: none; }
+.ini-dia {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 66px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+.ini-dia.hoy { background: #f2f6ff; }
+.ini-dia-nom { color: #5b6b88; font-weight: 800; }
+.ini-dia.hoy .ini-dia-nom { color: #1150e8; }
+.ini-barra { position: relative; height: 10px; border-radius: 999px; background: #eef2f9; overflow: hidden; }
+.ini-barra span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, #1150e8, #3b82f6); }
+.ini-dia-horas { color: #1c2a45; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.ini-dia.libre .ini-dia-horas { color: #94a3b8; font-weight: 600; }
+.ini-semana-pie { margin: 0; padding: 0 20px 18px; color: #5b6b88; font-size: 0.84rem; }
+
+/* Derivaciones del chatbot */
+.ini-deriv { display: flex; flex-direction: column; gap: 3px; }
+.ini-deriv p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #5b6b88;
+  font-size: 0.84rem;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Vehículos del cliente */
+.ini-vehiculos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  padding: 16px 20px 20px;
+}
+.ini-vehiculo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid #e3e9f5;
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.ini-vehiculo:hover { border-color: #93b4ff; box-shadow: 0 12px 26px -20px rgba(17, 80, 232, 0.6); transform: translateY(-1px); }
+.ini-placa {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border: 2px solid #0b1b3a;
+  border-radius: 6px;
+  color: #0b1b3a;
+  font-family: "Sora", "Manrope", sans-serif;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.ini-vehiculo strong { color: #1c2a45; }
+.ini-vehiculo span { color: #5b6b88; font-size: 0.84rem; }
+.ini-vehiculo .ini-ver { margin-top: 4px; }
+.ini-vehiculo.nuevo {
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  color: #1150e8;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  .ini-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .ini-cab { padding: 16px 16px 12px; }
+  .ini-fila { grid-template-columns: 64px minmax(0, 1fr); gap: 10px; padding: 12px 8px; }
+  .ini-fila .ini-estado { grid-column: 2; justify-self: start; }
+  .ini-semana { padding: 10px 12px 16px; }
+  .ini-vehiculos { padding: 14px 16px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ini-cargando span { animation: none; }
+}
+
+/* Filas sin hora (materiales, consultas) */
+.ini-fila.ini-fila-simple { grid-template-columns: minmax(0, 1fr) auto; }
+.ini-fecha { color: #7a88a3; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.ini-pie-lista { padding: 10px 12px 6px; color: #5b6b88; font-size: 0.84rem; }
+.ini-mas .ini-info strong { color: #1150e8; }
+@media (max-width: 520px) {
+  .ini-fila.ini-fila-simple { grid-template-columns: minmax(0, 1fr); }
+  .ini-fila.ini-fila-simple > :last-child { grid-column: 1; justify-self: start; }
+}
+.ini-info .ini-marca-sig { color: #fff; font-size: 0.66rem; }

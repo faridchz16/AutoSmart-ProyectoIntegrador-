@@ -16,10 +16,37 @@ export const ANIO_MINIMO = 1980;
 export const KM_MAXIMO = 2000000;
 export const MAX_TEXTO = 50;
 
+// Marcas que se venden o circulan en el Perú (ranking de la AAP 2025 y parque automotor), de la A a la Z
 export const MARCAS = [
-  "Toyota", "Hyundai", "Kia", "Nissan", "Chevrolet", "Suzuki", "Mitsubishi", "Honda", "Mazda", "Volkswagen",
-  "Ford", "Renault", "Peugeot", "Subaru", "JAC", "Changan", "Great Wall", "BYD", "Chery", "Geely",
+  "Alfa Romeo", "Aston Martin", "Audi", "BAIC", "Bentley", "BMW", "Brilliance", "BYD", "Changan", "Chery", "Chevrolet",
+  "Chrysler", "Citroën", "Cupra", "Daewoo", "Daihatsu", "DFSK", "Dodge", "Dongfeng", "DS", "Exeed", "FAW", "Ferrari", "Fiat",
+  "Ford", "Foton", "GAC", "Geely", "Great Wall", "Haima", "Haval", "Hino", "Honda", "Hyundai", "Infiniti", "Isuzu", "JAC",
+  "Jaecoo", "Jaguar", "Jeep", "Jetour", "JMC", "Kaiyi", "Kia", "King Long", "Lamborghini", "Land Rover", "Lexus", "Lifan",
+  "Mahindra", "Maserati", "Maxus", "Mazda", "McLaren", "Mercedes-Benz", "MG", "Mini", "Mitsubishi", "Nissan", "Omoda", "Opel",
+  "Peugeot", "Porsche", "RAM", "Renault", "Rolls-Royce", "Seat", "Shineray", "Skoda", "Soueast", "SsangYong (KGM)", "Subaru",
+  "Suzuki", "Tank", "Tesla", "Toyota", "Volkswagen", "Volvo",
 ];
+// Las más vendidas en el Perú (AAP, 2025): se muestran primero cuando aún no se escribe nada
+export const MARCAS_POPULARES = [
+  "Toyota", "Kia", "Hyundai", "Changan", "Chevrolet", "Suzuki", "Nissan", "Mitsubishi", "Volkswagen", "Mazda", "JAC", "Geely",
+  "Chery", "DFSK", "Ford", "Jetour", "Great Wall", "Subaru", "Honda", "Renault",
+];
+
+const sinTildesMinusculas = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+// Marcas que coinciden con lo escrito: primero las que empiezan así, luego las que lo contienen
+export function buscarMarcas(texto) {
+  const q = sinTildesMinusculas(texto);
+  if (!q) return MARCAS;
+  const normal = MARCAS.map((m) => [m, sinTildesMinusculas(m)]);
+  const empiezan = normal.filter(([, n]) => n.startsWith(q));
+  const palabra = normal.filter(([, n]) => !n.startsWith(q) && n.split(/[\s()-]+/).some((p) => p.startsWith(q)));
+  const contienen = normal.filter(([m, n]) => n.includes(q) && !empiezan.some(([x]) => x === m) && !palabra.some(([x]) => x === m));
+  return [...empiezan, ...palabra, ...contienen].map(([m]) => m);
+}
+
+// "toyota" -> "Toyota"; si no es una marca de la lista se deja como la escribió el cliente
+export const marcaOficial = (texto) => MARCAS.find((m) => sinTildesMinusculas(m) === sinTildesMinusculas(texto)) ?? String(texto ?? "").trim();
 
 const numero = (n) => {
   const v = Number(n);
