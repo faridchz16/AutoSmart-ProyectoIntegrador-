@@ -5,13 +5,15 @@ import {
   MAX_TRAMOS,
   validarTramos,
   planSemana,
-  aplicarSemana,
+  semanaFinal,
+  guardarSemana,
   duracionMinutos,
   formatoHoras,
 } from "../../services/horariosService";
 
 /* Configurar la semana de una vez: el mecánico marca los días, define los tramos del día y lo aplica a todos.
-   Parte de su horario actual (los días con atención y los tramos del primero de ellos) o de una plantilla. */
+   Parte de su horario actual (los días con atención y los tramos del primero de ellos) o de una plantilla.
+   Se guarda toda la semana en una sola llamada (PUT /mechanics/me/schedule/week): o se guarda todo o nada. */
 
 const INICIALES = ["L", "M", "X", "J", "V", "S", "D"];
 const ATAJOS = [
@@ -35,10 +37,10 @@ function FormSemana({ horarios, alAplicar, alCerrar }) {
   const [liberarOtros, setLiberarOtros] = useState(true);
   const [errores, setErrores] = useState({});
   const [errorGeneral, setErrorGeneral] = useState("");
-  const [progreso, setProgreso] = useState(null); // { hechos, total }
+  const [enviando, setEnviando] = useState(false);
 
-  const enviando = !!progreso;
-  const plan = planSemana(horarios, dias, tramos.filter(([a, b]) => a && b && duracionMinutos(a, b) > 0), liberarOtros);
+  const tramosValidos = tramos.filter(([a, b]) => a && b && duracionMinutos(a, b) > 0);
+  const plan = planSemana(horarios, dias, tramosValidos, liberarOtros);
   const minutosDia = tramos.reduce((t, [a, b]) => t + (a && b && duracionMinutos(a, b) > 0 ? duracionMinutos(a, b) : 0), 0);
   const cambios = plan.borrar.length + plan.crear.length;
 
@@ -69,14 +71,13 @@ function FormSemana({ horarios, alAplicar, alCerrar }) {
     if (Object.keys(nuevos).length) return;
     if (!cambios) return alCerrar();
     setErrorGeneral("");
-    setProgreso({ hechos: 0, total: cambios });
+    setEnviando(true);
     try {
-      await aplicarSemana(plan, (hechos, total) => setProgreso({ hechos, total }));
-      alAplicar({ dias: dias.length, minutos: minutosDia * dias.length });
+      const guardado = await guardarSemana(semanaFinal(horarios, dias, tramosValidos, liberarOtros));
+      alAplicar({ dias: dias.length, minutos: minutosDia * dias.length, horarios: guardado });
     } catch (err) {
-      setErrorGeneral(err.message);
-      setProgreso(null);
-      alAplicar(null); // recarga lo que haya quedado guardado
+      setErrorGeneral(`${err.message.replace(/\.?\s*$/, ".")}${err.status >= 400 ? " Tu horario no cambió." : ""}`);
+      setEnviando(false);
     }
   };
 
@@ -207,7 +208,7 @@ function FormSemana({ horarios, alAplicar, alCerrar }) {
         </button>
         <button type="submit" className="btn btn-pri" disabled={enviando}>
           {enviando && <span className="btn-spinner" aria-hidden="true" />}
-          {enviando ? `Guardando ${progreso.hechos} de ${progreso.total}...` : "Aplicar a la semana"}
+          {enviando ? "Guardando tu semana..." : "Aplicar a la semana"}
         </button>
       </div>
     </form>

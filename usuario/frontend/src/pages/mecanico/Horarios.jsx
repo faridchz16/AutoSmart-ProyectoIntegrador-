@@ -15,7 +15,8 @@ import "./Horarios.css";
 
 /* T21.2 – "Mis horarios": el mecánico registra por día de la semana
    los rangos en que atiende (usa /mechanics/me/schedule, T21.1).
-   Mejora: "Configurar semana" fija todos los días de una vez (días + tramos, con plantillas);
+   Mejora: "Configurar semana" fija todos los días de una vez (días + tramos, con plantillas) con
+   PUT /mechanics/me/schedule/week;
    "+ Agregar" en cada día sigue sirviendo para los ajustes puntuales. */
 
 const IconoEditar = () => (
@@ -237,8 +238,8 @@ function Horarios() {
             horarios={horarios}
             alCerrar={() => setSemana(false)}
             alAplicar={(resumen) => {
-              setRecarga((n) => n + 1);
-              if (!resumen) return;
+              // El backend devuelve la semana guardada: se muestra sin volver a pedirla
+              setResultado({ clave: recarga, horarios: resumen.horarios, error: "" });
               setSemana(false);
               avisar("ok", `Tu semana quedó lista: ${resumen.dias} ${resumen.dias === 1 ? "día" : "días"} y ${formatoHoras(resumen.minutos)} de atención.`);
             }}

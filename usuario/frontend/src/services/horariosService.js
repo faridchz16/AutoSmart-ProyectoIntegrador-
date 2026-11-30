@@ -6,6 +6,10 @@ import * as prueba from "./datosPrueba";
      POST   /mechanics/me/schedule        { diaSemana, horaInicio, horaFin }
      PUT    /mechanics/me/schedule/{id}   { diaSemana, horaInicio, horaFin }
      DELETE /mechanics/me/schedule/{id}
+     PUT    /mechanics/me/schedule/week   [{ diaSemana, horaInicio, horaFin }] -> reemplaza TODA la semana en una sola
+            transacción y responde 200 con la lista ordenada (cada tramo con su idHorario). Si dos tramos se cruzan
+            responde 409 y no cambia nada; 400 si un tramo está incompleto, el día no es 1-7 o el fin no es posterior
+            al inicio. Los tramos seguidos (08:00–13:00 y 13:00–18:00) sí se permiten. Con [] borra todo el horario.
    diaSemana: 1 = lunes … 7 = domingo. Horas en formato "HH:mm".
    El backend rechaza rangos con fin <= inicio (400) y rangos que se cruzan el mismo día (409). */
 
@@ -67,9 +71,8 @@ export function formatoHoras(minutos) {
 }
 
 /* ---------- Horario semanal en un solo paso ----------
-   El mecánico elige los días y los tramos (p. ej., 08:00–13:00 y 14:00–18:00) y se aplica a toda la semana
-   con los mismos endpoints: por cada día se quitan los rangos que no coinciden y se crean los que faltan
-   (primero se borran, así nunca se cruzan con los nuevos). Los rangos que ya coinciden no se tocan. */
+   El mecánico elige los días y los tramos (p. ej., 08:00–13:00 y 14:00–18:00) y se guarda toda la semana de una
+   vez con PUT /mechanics/me/schedule/week: o se guarda todo o no cambia nada. */
 
 export const MAX_TRAMOS = 4;
 export const PLANTILLAS = [
@@ -94,7 +97,7 @@ export function validarTramos(tramos) {
   return errores;
 }
 
-// Cambios necesarios para dejar la semana como se pide.
+// Cambios respecto al horario actual (para el resumen: cuántos rangos se agregan y cuántos se quitan).
 // liberarOtros: los días no elegidos quedan libres (se quitan sus rangos)
 export function planSemana(actuales, dias, tramos, liberarOtros = true) {
   const deseado = [...tramos].sort((a, b) => a[0].localeCompare(b[0]));
@@ -113,22 +116,29 @@ export function planSemana(actuales, dias, tramos, liberarOtros = true) {
   return { borrar, crear };
 }
 
-// Ejecuta el plan en orden (primero borra, luego crea). alAvanzar(hechos, total) para mostrar el progreso.
-// Si algo falla se detiene y el error indica cuántos cambios alcanzaron a guardarse.
-export async function aplicarSemana({ borrar, crear }, alAvanzar = () => {}) {
-  const total = borrar.length + crear.length;
-  let hechos = 0;
-  try {
-    for (const h of borrar) {
-      await eliminarHorario(h.id);
-      alAvanzar(++hechos, total);
-    }
-    for (const h of crear) {
-      await crearHorario(h);
-      alAvanzar(++hechos, total);
-    }
-  } catch (e) {
-    throw Object.assign(new Error(`${e.message} Se guardaron ${hechos} de ${total} cambios; revisa tu semana.`), { status: e.status, hechos });
+// La semana completa que se envía: los tramos en los días elegidos y, si no se liberan, los rangos actuales de los demás días
+export function semanaFinal(actuales, dias, tramos, liberarOtros = true) {
+  const semana = [];
+  for (let d = 1; d <= 7; d++) {
+    if (dias.includes(d)) tramos.forEach(([horaInicio, horaFin]) => semana.push({ diaSemana: d, horaInicio, horaFin }));
+    else if (!liberarOtros)
+      actuales.filter((h) => h.diaSemana === d).forEach(({ horaInicio, horaFin }) => semana.push({ diaSemana: d, horaInicio, horaFin }));
   }
-  return total;
+  return ordenar(semana);
+}
+
+// Reemplaza toda la semana; devuelve el horario guardado. Nunca envía una semana vacía (borraría todo el horario).
+export async function guardarSemana(semana) {
+  if (!semana.length) throw new Error("Agrega al menos un día con horario de atención.");
+  try {
+    const datos = prueba.DATOS_PRUEBA
+      ? await prueba.reemplazarSemana(semana)
+      : await apiFetch(`${RUTA}/week`, { metodo: "PUT", cuerpo: semana });
+    return ordenar((Array.isArray(datos) ? datos : []).map(normalizar));
+  } catch (e) {
+    if (e.status === 405 || e.status === 404) {
+      throw new Error("El servidor no permite guardar la semana completa: actualiza el backend a la versión de main.", { cause: e });
+    }
+    throw e;
+  }
 }
