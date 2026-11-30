@@ -1,4 +1,4 @@
-/* Asistente AutoSmart (widget flotante) */
+/* Ari, el asistente de AutoSmart (widget flotante) */
 
 .chat-launcher-wrap {
   position: fixed;
@@ -23,18 +23,19 @@
 .chat-launcher {
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 60px;
-  border: none;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 3px solid #1150e8;
   border-radius: 50%;
-  background: #1150e8;
-  color: #fff;
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e8f0ff 100%);
   cursor: pointer;
   box-shadow: 0 10px 26px rgba(17, 80, 232, 0.5);
 }
+.chat-launcher img { width: 56px; height: 56px; object-fit: contain; pointer-events: none; }
 
 .chat-launcher { transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.25s, background-color 0.2s; animation: chat-pulso 3s ease-in-out infinite; }
-.chat-launcher:hover { background: #0a3ab0; transform: translateY(-4px) scale(1.08); box-shadow: 0 16px 34px rgba(17, 80, 232, 0.6); }
+.chat-launcher:hover { border-color: #0a3ab0; transform: translateY(-4px) scale(1.08); box-shadow: 0 16px 34px rgba(17, 80, 232, 0.6); }
 @keyframes chat-pulso {
   0%, 100% { box-shadow: 0 10px 26px rgba(17, 80, 232, 0.5), 0 0 0 0 rgba(17, 80, 232, 0.4); }
   50% { box-shadow: 0 10px 26px rgba(17, 80, 232, 0.5), 0 0 0 14px rgba(17, 80, 232, 0); }
@@ -75,16 +76,17 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: #1150e8;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #3b82f6;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e8f0ff 100%);
 }
 
-.chat-avatar img { width: 26px; height: 26px; }
+.chat-avatar img { width: 36px; height: 36px; object-fit: contain; }
 
 .chat-title { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.chat-title strong { font-size: 15px; }
+.chat-title strong { font-size: 16px; letter-spacing: 0.01em; }
 .chat-title span { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #b9c6e4; }
 
 .chat-dot {
@@ -148,7 +150,20 @@
 /* ---------- Respuestas del chatbot del backend (TEC4.1) ---------- */
 .chat-fila { display: flex; flex-direction: column; gap: 6px; }
 .chat-fila-usuario { align-items: flex-end; }
-.chat-fila-bot { align-items: flex-start; }
+.chat-fila-bot { position: relative; align-items: flex-start; padding-left: 36px; }
+/* Ari junto al primer mensaje de cada grupo */
+.chat-fila-ari {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(11, 27, 58, 0.18);
+  object-fit: contain;
+}
 .chat-fila .chat-msg { align-self: inherit; }
 
 .chat-msg-error { border: 1px solid #fecdd3; background: #fff1f2; color: #9f1239; }
@@ -272,4 +287,4 @@
 }
 
 /* En el panel del cliente el botón del asistente comparte la esquina con los avisos: los avisos suben */
-body:has(.chat-launcher-wrap) .aviso-zona { bottom: 92px; }
+body:has(.chat-launcher-wrap) .aviso-zona { bottom: 100px; }
