@@ -33,23 +33,23 @@
 .det-repuestos li { display: flex; justify-content: space-between; color: #3b4a66; }
 
 /* Calificación */
-.cal { border-color: #fcd34d; background: linear-gradient(160deg, #fffbeb 0%, #fff 55%); }
-.cal-ayuda { margin: 4px 0 12px; }
-.cal form { display: grid; gap: 14px; }
-.cal-estrellas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; }
-.cal-estrella { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; cursor: pointer; }
-.cal-estrella input { position: absolute; opacity: 0; pointer-events: none; }
-.cal-estrella svg { width: 34px; height: 34px; transition: transform 0.15s; }
-.cal-estrella path { fill: #e3e9f5; stroke: #cbd5e1; stroke-width: 0.6; transition: fill 0.15s; }
-.cal-estrella.llena path { fill: #f59e0b; stroke: #d97706; }
-.cal-estrella:hover svg { transform: scale(1.12); }
-.cal-estrella:has(input:focus-visible) { outline: 3px solid rgba(17, 80, 232, 0.35); }
-.cal-texto { margin-left: 8px; color: #92600a; font-weight: 800; }
-.cal-boton { width: 100%; justify-content: center; }
-.cal-hecha { display: grid; gap: 8px; }
-.cal-resultado { display: flex; align-items: center; gap: 10px; color: #92600a; }
-.cal-hecha blockquote { margin: 0; padding: 10px 14px; border-left: 3px solid #fcd34d; border-radius: 0 10px 10px 0; background: #fffbeb; color: #3b4a66; font-style: italic; }
-.cal-hecha .seg-nota { margin: 0; }
+.det .cal { border-color: #fcd34d; background: linear-gradient(160deg, #fffbeb 0%, #fff 55%); }
+.det .cal-ayuda { margin: 4px 0 12px; }
+.det .cal form { display: grid; gap: 14px; }
+.det .cal-estrellas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; }
+.det .cal-estrella { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; cursor: pointer; }
+.det .cal-estrella input { position: absolute; opacity: 0; pointer-events: none; }
+.det .cal-estrella svg { width: 34px; height: 34px; transition: transform 0.15s; }
+.det .cal-estrella path { fill: #e3e9f5; stroke: #cbd5e1; stroke-width: 0.6; transition: fill 0.15s; }
+.det .cal-estrella.llena path { fill: #f59e0b; stroke: #d97706; }
+.det .cal-estrella:hover svg { transform: scale(1.12); }
+.det .cal-estrella:has(input:focus-visible) { outline: 3px solid rgba(17, 80, 232, 0.35); }
+.det .cal-texto { margin-left: 8px; color: #92600a; font-weight: 800; }
+.det .cal-boton { width: 100%; justify-content: center; }
+.det .cal-hecha { display: grid; gap: 8px; }
+.det .cal-resultado { display: flex; align-items: center; gap: 10px; color: #92600a; }
+.det .cal-hecha blockquote { margin: 0; padding: 10px 14px; border-left: 3px solid #fcd34d; border-radius: 0 10px 10px 0; background: #fffbeb; color: #3b4a66; font-style: italic; }
+.det .cal-hecha .seg-nota { margin: 0; }
 
 @media (max-width: 960px) {
   .det-cuerpo { grid-template-columns: 1fr; }

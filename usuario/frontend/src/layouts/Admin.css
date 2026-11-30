@@ -315,16 +315,25 @@ a.adm-card:hover {
   color: var(--blue);
 }
 
-.adm-sesion dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px 14px;
-  margin: 6px 0 0;
-  font-size: 0.9rem;
+/* Mientras se descarga una pantalla del panel */
+.adm-cargando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 40vh;
+  color: var(--suave);
+  font-weight: 700;
 }
-
-.adm-sesion dt { color: var(--suave); }
-.adm-sesion dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.adm-cargando-spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid #dbe4f5;
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: adm-girar 0.8s linear infinite;
+}
+@keyframes adm-girar { to { transform: rotate(360deg); } }
 
 /* Pantallas que aún se están construyendo */
 .adm-vacio {
@@ -418,24 +427,3 @@ a.adm-card:hover {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-
-/* Tarjeta de alertas de stock en el resumen (T60.1) */
-.adm-alertas-cab { display: flex; align-items: center; gap: 12px; }
-.adm-alertas-cab h3 { margin: 0; }
-.adm-alertas-num {
-  display: grid;
-  place-items: center;
-  min-width: 46px;
-  height: 46px;
-  padding: 0 8px;
-  border-radius: 12px;
-  background: #d1fae5;
-  color: #065f46;
-  font-size: 1.4rem;
-  font-weight: 800;
-}
-.adm-alertas.con-alertas { border-color: #fecdd3; background: linear-gradient(180deg, #fff5f6, #fff 60%); }
-.adm-alertas.con-alertas .adm-alertas-num { background: #e11d48; color: #fff; }
-.adm-alertas-lista { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 0.86rem; }
-.adm-alertas-lista li { display: flex; justify-content: space-between; gap: 10px; color: var(--suave); }
-.adm-alertas-lista strong { color: #be123c; white-space: nowrap; font-variant-numeric: tabular-nums; }

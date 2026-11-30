@@ -71,7 +71,7 @@
 }
 
 /* ---------- Botones ---------- */
-.btn {
+.home .btn {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -89,15 +89,15 @@
   cursor: pointer;
   transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), background-color 0.2s, border-color 0.2s, color 0.2s;
 }
-.btn:hover { transform: translateY(-3px); }
-.btn:active { transform: translateY(0); }
-.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.btn-lg { padding: 15px 26px; font-size: 16px; }
+.home .btn:hover { transform: translateY(-3px); }
+.home .btn:active { transform: translateY(0); }
+.home .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.home .btn-lg { padding: 15px 26px; font-size: 16px; }
 
 /* brillo que cruza el botón */
-.btn-solid::after,
-.btn-acc::after,
-.btn-blanco::after {
+.home .btn-solid::after,
+.home .btn-acc::after,
+.home .btn-blanco::after {
   content: "";
   position: absolute;
   inset: 0 auto 0 -60%;
@@ -106,20 +106,20 @@
   transform: skewX(-20deg);
   transition: left 0.6s var(--ease);
 }
-.btn-solid:hover::after,
-.btn-acc:hover::after,
-.btn-blanco:hover::after { left: 130%; }
+.home .btn-solid:hover::after,
+.home .btn-acc:hover::after,
+.home .btn-blanco:hover::after { left: 130%; }
 
-.btn-solid { background: linear-gradient(135deg, var(--blue), var(--blue-light)); color: #fff; }
-.btn-solid:hover { box-shadow: 0 12px 28px rgba(17, 80, 232, 0.5); }
-.btn-ghost { color: var(--ink); }
-.btn-ghost:hover { background: var(--sky); color: var(--blue-deep); }
-.btn-outline { border-color: rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.04); color: #fff; }
-.btn-outline:hover { background: rgba(255, 255, 255, 0.16); border-color: #fff; }
-.btn-acc { background: var(--acc); color: #fff; }
-.btn-acc:hover { box-shadow: 0 12px 28px color-mix(in srgb, var(--acc) 50%, transparent); }
-.btn-blanco { background: #fff; color: var(--blue-deep); }
-.btn-blanco:hover { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3); }
+.home .btn-solid { background: linear-gradient(135deg, var(--blue), var(--blue-light)); color: #fff; }
+.home .btn-solid:hover { box-shadow: 0 12px 28px rgba(17, 80, 232, 0.5); }
+.home .btn-ghost { color: var(--ink); }
+.home .btn-ghost:hover { background: var(--sky); color: var(--blue-deep); }
+.home .btn-outline { border-color: rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.04); color: #fff; }
+.home .btn-outline:hover { background: rgba(255, 255, 255, 0.16); border-color: #fff; }
+.home .btn-acc { background: var(--acc); color: #fff; }
+.home .btn-acc:hover { box-shadow: 0 12px 28px color-mix(in srgb, var(--acc) 50%, transparent); }
+.home .btn-blanco { background: #fff; color: var(--blue-deep); }
+.home .btn-blanco:hover { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3); }
 .hero .btn:focus-visible,
 .final .btn:focus-visible { outline-color: #fff; }
 
@@ -746,5 +746,5 @@
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
   .blob, .ficha-wrap, .h1-rot, .barra i, .pulso-mov, .cinta-pista, .asistente-icono, .sen-panel { animation: none; }
-  .btn, .serv, .conf, .paso::before, .asistente-chips button { transition-duration: 0.01s; }
+  .home .btn, .serv, .conf, .paso::before, .asistente-chips button { transition-duration: 0.01s; }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { NavLink, Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { cerrarSesion, obtenerUsuario, normalizarRol } from "../services/sesion";
 import { DATOS_PRUEBA } from "../services/datosPrueba";
@@ -42,6 +42,11 @@ function PanelLayout({ enlaces, seccion, inicio, avisoPrueba = false, titulos = 
       document.title = "AutoSmart";
     };
   }, [actual]);
+
+  // Al cambiar de pantalla se vuelve al inicio de la página (salvo enlaces a una sección: #calificar)
+  useEffect(() => {
+    if (!window.location.hash) window.scrollTo(0, 0);
+  }, [pathname]);
 
   // Esc cierra el menú en móvil
   useEffect(() => {
@@ -133,7 +138,16 @@ function PanelLayout({ enlaces, seccion, inicio, avisoPrueba = false, titulos = 
         </header>
 
         <main className="adm-contenido">
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="adm-cargando" role="status">
+                <span className="adm-cargando-spinner" aria-hidden="true" />
+                Cargando…
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>
