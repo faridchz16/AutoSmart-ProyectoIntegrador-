@@ -12,6 +12,8 @@ import com.tecsup.autosmart.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -56,6 +58,29 @@ public class HorarioMecanicoService {
     }
 
     @Transactional
+    public List<HorarioResponse> reemplazarSemana(String correo, List<HorarioRequest> semana) {
+        Usuario mecanico = buscarMecanico(correo);
+        List<HorarioRequest> tramos = semana == null ? List.of() : semana;
+        validarSemana(tramos);
+
+        List<HorarioMecanico> anteriores = horarioRepository.findByMecanicoOrderByDiaSemanaAscHoraInicioAsc(mecanico);
+        horarioRepository.deleteAll(anteriores);
+        horarioRepository.flush();
+
+        List<HorarioMecanico> nuevos = new ArrayList<>();
+        for (HorarioRequest tramo : tramos) {
+            HorarioMecanico horario = new HorarioMecanico();
+            horario.setMecanico(mecanico);
+            aplicar(horario, tramo);
+            nuevos.add(horario);
+        }
+        return horarioRepository.saveAll(nuevos).stream()
+                .sorted(Comparator.comparing(HorarioMecanico::getDiaSemana).thenComparing(HorarioMecanico::getHoraInicio))
+                .map(this::mapear)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
     public void eliminar(String correo, Integer idHorario) {
         Usuario mecanico = buscarMecanico(correo);
         horarioRepository.delete(buscarHorario(idHorario, mecanico));
@@ -71,6 +96,30 @@ public class HorarioMecanicoService {
         }
     }
 
+    private void validarSemana(List<HorarioRequest> tramos) {
+        for (HorarioRequest tramo : tramos) {
+            if (tramo == null || tramo.getDiaSemana() == null || tramo.getHoraInicio() == null || tramo.getHoraFin() == null) {
+                throw new BadRequestException("Cada tramo necesita diaSemana, horaInicio y horaFin");
+            }
+            if (tramo.getDiaSemana() < 1 || tramo.getDiaSemana() > 7) {
+                throw new BadRequestException("El dia debe estar entre 1 (lunes) y 7 (domingo)");
+            }
+            if (!tramo.getHoraFin().isAfter(tramo.getHoraInicio())) {
+                throw new BadRequestException("La hora de fin debe ser posterior a la hora de inicio");
+            }
+        }
+        List<HorarioRequest> ordenados = new ArrayList<>(tramos);
+        ordenados.sort(Comparator.comparing(HorarioRequest::getDiaSemana).thenComparing(HorarioRequest::getHoraInicio));
+        for (int i = 1; i < ordenados.size(); i++) {
+            HorarioRequest anterior = ordenados.get(i - 1);
+            HorarioRequest actual = ordenados.get(i);
+            if (anterior.getDiaSemana().equals(actual.getDiaSemana())
+                    && actual.getHoraInicio().isBefore(anterior.getHoraFin())) {
+                throw new ConflictException("El horario se cruza con otro rango registrado ese dia");
+            }
+        }
+    }
+
     private void aplicar(HorarioMecanico horario, HorarioRequest request) {
         horario.setDiaSemana(request.getDiaSemana());
         horario.setHoraInicio(request.getHoraInicio());
@@ -82,7 +131,6 @@ public class HorarioMecanicoService {
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado"));
     }
 
-    // Un horario de otro mecanico responde 404 (no se revela que existe)
     private HorarioMecanico buscarHorario(Integer idHorario, Usuario mecanico) {
         return horarioRepository.findByIdHorarioAndMecanico(idHorario, mecanico)
                 .orElseThrow(() -> new NotFoundException("Horario no encontrado"));

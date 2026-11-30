@@ -12,6 +12,7 @@ public class MaterialResponse {
     private Integer stockActual;
     private Integer stockMinimo;
     private boolean bajoStock;
+    private boolean activo;
 
     public Long getIdMaterial() { return idMaterial; }
     public void setIdMaterial(Long idMaterial) { this.idMaterial = idMaterial; }
@@ -29,4 +30,6 @@ public class MaterialResponse {
     public void setStockMinimo(Integer stockMinimo) { this.stockMinimo = stockMinimo; }
     public boolean isBajoStock() { return bajoStock; }
     public void setBajoStock(boolean bajoStock) { this.bajoStock = bajoStock; }
+    public boolean isActivo() { return activo; }
+    public void setActivo(boolean activo) { this.activo = activo; }
 }

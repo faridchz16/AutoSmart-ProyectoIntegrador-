@@ -35,12 +35,24 @@ public class AdminMaterialController {
     @GetMapping
     public ResponseEntity<List<MaterialResponse>> listar(
             @RequestParam(required = false) String buscar,
-            @RequestParam(defaultValue = "false") boolean soloBajoStock) {
-        return ResponseEntity.ok(materialService.listar(buscar, soloBajoStock));
+            @RequestParam(defaultValue = "false") boolean soloBajoStock,
+            @RequestParam(defaultValue = "false") boolean incluirInactivos) {
+        return ResponseEntity.ok(materialService.listar(buscar, soloBajoStock, incluirInactivos));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<MaterialResponse> obtener(@PathVariable Long id) {
         return ResponseEntity.ok(materialService.obtener(id));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        materialService.eliminar(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/{id}/reactivate")
+    public ResponseEntity<MaterialResponse> reactivar(@PathVariable Long id) {
+        return ResponseEntity.ok(materialService.reactivar(id));
     }
 }
