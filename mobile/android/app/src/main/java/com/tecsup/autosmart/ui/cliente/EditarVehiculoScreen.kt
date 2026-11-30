@@ -1,6 +1,7 @@
 package com.tecsup.autosmart.ui.cliente
 
 import com.tecsup.autosmart.ui.components.BarraAutoSmart
+import com.tecsup.autosmart.ui.components.SelectorMarca
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -48,6 +49,7 @@ fun EditarVehiculoScreen(
     }) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding)
+                .imePadding() // deja espacio para el teclado: el campo que escribes queda visible
                 .verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -57,9 +59,8 @@ fun EditarVehiculoScreen(
                 OutlinedTextField(value = estado.original!!.placa, onValueChange = {},
                     readOnly = true, label = { Text("Placa (no editable)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = estado.marca, onValueChange = { viewModel.editar(marca = it) },
-                    label = { Text("Marca") }, enabled = !estado.guardando,
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                SelectorMarca(valor = estado.marca, alCambiar = { viewModel.editar(marca = it) },
+                    enabled = !estado.guardando)
                 OutlinedTextField(value = estado.modelo, onValueChange = { viewModel.editar(modelo = it) },
                     label = { Text("Modelo") }, enabled = !estado.guardando,
                     singleLine = true, modifier = Modifier.fillMaxWidth())

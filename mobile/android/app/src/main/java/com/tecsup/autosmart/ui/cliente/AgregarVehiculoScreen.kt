@@ -1,6 +1,8 @@
 package com.tecsup.autosmart.ui.cliente
 
 import com.tecsup.autosmart.ui.components.BarraAutoSmart
+import com.tecsup.autosmart.ui.components.SelectorMarca
+import com.tecsup.autosmart.ui.components.marcaOficial
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -52,6 +54,7 @@ fun AgregarVehiculoScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding() // deja espacio para el teclado: el campo que escribes queda visible
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -74,12 +77,13 @@ fun AgregarVehiculoScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
-                value = marca,
-                onValueChange = { marca = it },
-                label = { Text("Marca") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+            // Marca con buscador: las más vendidas del Perú y todas de la A a la Z (igual que en la web)
+            SelectorMarca(
+                valor = marca,
+                alCambiar = {
+                    marca = it
+                    error = null
+                }
             )
 
             OutlinedTextField(
@@ -160,7 +164,7 @@ fun AgregarVehiculoScreen(
                             try {
                                 val request = VehiculoRequest(
                                     placa = placa.trim(),
-                                    marca = marca.trim(),
+                                    marca = marcaOficial(marca),
                                     modelo = modelo.trim(),
                                     anio = anioNumero,
                                     kilometraje = kmNumero
