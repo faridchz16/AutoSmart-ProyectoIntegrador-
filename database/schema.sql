@@ -218,8 +218,11 @@ CREATE TABLE IF NOT EXISTS materiales (
     costo_unitario DECIMAL(10,2) NOT NULL,  -- >= 0
     stock_actual INT NOT NULL DEFAULT 0,    -- solo cambia con el kardex (T58.1)
     stock_minimo INT NOT NULL,              -- alerta de stock bajo (T60.1)
+    activo TINYINT(1) NOT NULL DEFAULT 1,
     version BIGINT NOT NULL DEFAULT 0       -- control de concurrencia (@Version)
 );
+
+ALTER TABLE materiales ADD COLUMN IF NOT EXISTS activo TINYINT(1) NOT NULL DEFAULT 1 AFTER stock_minimo;
 
 -- ---------- Fotos de las deficiencias (T44.1) ----------
 
