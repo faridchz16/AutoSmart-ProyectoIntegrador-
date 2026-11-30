@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +50,8 @@ fun RegisterScreen(
     var correo by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var confirmarPassword by rememberSaveable { mutableStateOf("") }
+    // Ojito solo en "Contraseña": al tocarlo se ve lo escrito (empieza oculta)
+    var verPassword by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
     val focusManager = LocalFocusManager.current
@@ -169,7 +172,16 @@ fun RegisterScreen(
                 onValueChange = { password = it; errorMessage = null },
                 label = { Text("Contraseña") },
                 leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null, tint = Color(0xFFE2E8F0)) },
-                visualTransformation = PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { verPassword = !verPassword }) {
+                        Icon(
+                            imageVector = if (verPassword) VectorEyeOff else VectorEyeOpen,
+                            contentDescription = if (verPassword) "Ocultar contraseña" else "Mostrar contraseña",
+                            tint = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                },
+                visualTransformation = if (verPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 // La ayuda solo se muestra en vertical para ahorrar altura en horizontal
                 supportingText = if (isLandscape) null else {
                     { Text("Mínimo 8 caracteres, 1 mayúscula y 1 número") }

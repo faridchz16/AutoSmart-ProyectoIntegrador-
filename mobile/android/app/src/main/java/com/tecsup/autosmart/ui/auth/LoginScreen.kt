@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tecsup.autosmart.data.local.TokenManager
 
-private val VectorEyeOpen: ImageVector by lazy {
+internal val VectorEyeOpen: ImageVector by lazy {
     ImageVector.Builder(
         name = "EyeOpen",
         defaultWidth = 24.dp,
@@ -80,7 +80,7 @@ private val VectorEyeOpen: ImageVector by lazy {
     ).build()
 }
 
-private val VectorEyeOff: ImageVector by lazy {
+internal val VectorEyeOff: ImageVector by lazy {
     ImageVector.Builder(
         name = "EyeOff",
         defaultWidth = 24.dp,
