@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   listarMateriales,
+  eliminarMaterial,
   textoUnidad,
   formatoSoles,
   formatoCantidad,
   enAlerta,
   avisarCambioStock,
+  CATEGORIAS_MATERIAL,
+  categoriaDeCodigo,
 } from "../../services/inventarioService";
 import Modal from "../../components/admin/Modal";
 import Paginacion from "../../components/admin/Paginacion";
@@ -23,7 +26,9 @@ import "./Inventario.css";
    El stock no se edita aquí: cambia con los ingresos (T58) y las salidas del almacén (T51 y T59).
    T58.2: botón «Ingreso» por material: formulario de ingreso de mercadería y su kardex.
    T60.1: materiales con stock ≤ mínimo en rojo («Reponer» / «Agotado») y filtro «Solo bajo stock»
-          (también se abre filtrado con /admin/inventario?filtro=bajo-stock, desde el resumen). */
+          (también se abre filtrado con /admin/inventario?filtro=bajo-stock, desde el resumen).
+   Mejoras: el código se genera por categoría (FIL-001, LUB-002…), la lista se filtra por categoría
+   y el administrador puede eliminar un material (borrado lógico: DELETE /admin/materials/{id}). */
 
 const TAMANO = 10;
 
@@ -33,6 +38,13 @@ const IconoIngreso = () => (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5" />
     <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" />
+  </svg>
+);
+
+const IconoEliminar = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 7h16M10 11v6M14 11v6" />
+    <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
   </svg>
 );
 
@@ -47,12 +59,16 @@ function Inventario() {
   const [recarga, setRecarga] = useState(0);
   const [resultado, setResultado] = useState({ clave: null, materiales: [], error: "" });
   const [busqueda, setBusqueda] = useState("");
+  const [categoria, setCategoria] = useState(""); // prefijo de la categoría ("" = todas)
   const [pagina, setPagina] = useState(0);
   const [parametros, setParametros] = useSearchParams();
   const soloBajo = parametros.get("filtro") === "bajo-stock";
   const [formulario, setFormulario] = useState(null); // { material: null | {...} }
   const [ingreso, setIngreso] = useState(null); // material al que se registra un ingreso
   const [aviso, setAviso] = useState(null);
+  const [porEliminar, setPorEliminar] = useState(null);
+  const [eliminando, setEliminando] = useState(false);
+  const [errorEliminar, setErrorEliminar] = useState("");
 
   const cargando = resultado.clave !== recarga;
   const primeraCarga = resultado.clave === null;
@@ -66,7 +82,8 @@ function Inventario() {
 
   useEffect(() => {
     let vigente = true;
-    listarMateriales()
+    // Se piden también los eliminados: sus códigos no se vuelven a usar al generar uno nuevo
+    listarMateriales({ incluirInactivos: true })
       .then((materiales) => vigente && setResultado({ clave: recarga, materiales, error: "" }))
       .catch((e) => vigente && setResultado({ clave: recarga, materiales: [], error: e.message }));
     return () => {
@@ -74,18 +91,24 @@ function Inventario() {
     };
   }, [recarga]);
 
-  const { materiales } = resultado;
+  const materiales = resultado.materiales.filter((m) => m.activo);
   const texto = sinTildes(busqueda.trim());
   const enAlertas = materiales.filter(enAlerta);
   const filtrados = materiales
     .filter((m) => !soloBajo || enAlerta(m))
+    .filter((m) => !categoria || (categoria === "OTROS" ? !categoriaDeCodigo(m.codigo) : m.codigo.startsWith(`${categoria}-`)))
     .filter((m) => !texto || sinTildes(`${m.codigo} ${m.nombre}`).includes(texto))
     .sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
   const paginas = Math.max(1, Math.ceil(filtrados.length / TAMANO));
   const paginaActual = Math.min(pagina, paginas - 1);
   const visibles = filtrados.slice(paginaActual * TAMANO, paginaActual * TAMANO + TAMANO);
   const valorStock = materiales.reduce((total, m) => total + m.stockActual * m.costoUnitario, 0);
-  const codigosUsados = materiales.map((m) => m.codigo);
+  const codigosUsados = resultado.materiales.map((m) => m.codigo);
+  // Categorías presentes en el almacén, con cuántos materiales tiene cada una
+  const conteoCategorias = CATEGORIAS_MATERIAL.map((c) => ({ ...c, total: materiales.filter((m) => m.codigo.startsWith(`${c.prefijo}-`)).length })).filter(
+    (c) => c.total,
+  );
+  const sinCategoria = materiales.filter((m) => !categoriaDeCodigo(m.codigo)).length;
 
   const cambiarSoloBajo = (activo) => {
     setParametros(activo ? { filtro: "bajo-stock" } : {}, { replace: true });
@@ -103,6 +126,27 @@ function Inventario() {
       setBusqueda(guardado.codigo);
       setPagina(0);
       avisar("ok", `Se registró ${guardado.codigo} · "${guardado.nombre}" con stock 0.`);
+    }
+  };
+
+  const confirmarEliminar = async () => {
+    const m = porEliminar;
+    setEliminando(true);
+    setErrorEliminar("");
+    try {
+      await eliminarMaterial(m.id);
+      setResultado((r) => ({ ...r, materiales: r.materiales.map((x) => (x.id === m.id ? { ...x, activo: false } : x)) }));
+      setPorEliminar(null);
+      avisarCambioStock();
+      avisar("ok", `Se eliminó ${m.codigo} · "${m.nombre}" del inventario.`);
+    } catch (err) {
+      if (err.status === 404) {
+        setPorEliminar(null);
+        setRecarga((n) => n + 1);
+        avisar("error", "Ese material ya no existe. Se actualizó el inventario.");
+      } else setErrorEliminar(err.message);
+    } finally {
+      setEliminando(false);
     }
   };
 
@@ -168,6 +212,26 @@ function Inventario() {
             }}
           />
         </label>
+        {!primeraCarga && !resultado.error && conteoCategorias.length > 0 && (
+          <label className="inv-filtro-cat">
+            <span className="sr-only">Filtrar por categoría</span>
+            <select
+              value={categoria}
+              onChange={(e) => {
+                setCategoria(e.target.value);
+                setPagina(0);
+              }}
+            >
+              <option value="">Todas las categorías ({materiales.length})</option>
+              {conteoCategorias.map((c) => (
+                <option key={c.prefijo} value={c.prefijo}>
+                  {c.nombre} ({c.total})
+                </option>
+              ))}
+              {sinCategoria > 0 && <option value="OTROS">Sin categoría ({sinCategoria})</option>}
+            </select>
+          </label>
+        )}
         {!primeraCarga && !resultado.error && (
           <button
             type="button"
@@ -179,7 +243,7 @@ function Inventario() {
             Solo bajo stock ({enAlertas.length})
           </button>
         )}
-        {(texto || soloBajo) && !primeraCarga && !resultado.error && (
+        {(texto || soloBajo || categoria) && !primeraCarga && !resultado.error && (
           <span className="inv-encontrados" role="status">
             {filtrados.length} de {materiales.length}
           </span>
@@ -206,7 +270,9 @@ function Inventario() {
                 ? "Registra el primer material con el botón «Nuevo material»."
                 : soloBajo && !texto
                   ? "Todos los materiales están por encima de su stock mínimo."
-                  : `Ningún material coincide con «${busqueda.trim()}»${soloBajo ? " entre los de bajo stock" : ""}.`}
+                  : texto
+                    ? `Ningún material coincide con «${busqueda.trim()}»${soloBajo ? " entre los de bajo stock" : ""}${categoria ? " en esa categoría" : ""}.`
+                    : "No hay materiales en esa categoría con los filtros elegidos."}
             </p>
           </div>
         ) : (
@@ -237,6 +303,7 @@ function Inventario() {
                     <tr key={m.id} className={enAlerta(m) ? (m.stockActual === 0 ? "inv-fila-alerta agotado" : "inv-fila-alerta") : undefined}>
                       <td data-label="Código">
                         <span className="inv-codigo">{m.codigo}</span>
+                        <span className="inv-cat">{categoriaDeCodigo(m.codigo)?.nombre ?? "Sin categoría"}</span>
                       </td>
                       <td data-label="Material">
                         <div className="servicio-info">
@@ -277,6 +344,18 @@ function Inventario() {
                           <IconoEditar />
                           <span>Editar</span>
                         </button>
+                        <button
+                          type="button"
+                          className="btn-icono inv-btn-eliminar"
+                          onClick={() => {
+                            setPorEliminar(m);
+                            setErrorEliminar("");
+                          }}
+                          aria-label={`Eliminar ${m.codigo} ${m.nombre}`}
+                        >
+                          <IconoEliminar />
+                          <span>Eliminar</span>
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -308,6 +387,42 @@ function Inventario() {
       {/* ---------- Ingreso de mercadería (T58.2) ---------- */}
       <Modal abierto={!!ingreso} alCerrar={() => setIngreso(null)} titulo="Registrar ingreso">
         {ingreso && <FormIngreso material={ingreso} alGuardar={alIngresar} alCerrar={() => setIngreso(null)} />}
+      </Modal>
+
+      {/* ---------- Eliminar ---------- */}
+      <Modal abierto={!!porEliminar} alCerrar={() => !eliminando && setPorEliminar(null)} titulo="Eliminar material" pequeno>
+        {porEliminar && (
+          <div className="confirmar">
+            <p>
+              ¿Eliminar <strong>{porEliminar.codigo} · {porEliminar.nombre}</strong> del inventario? Dejará de aparecer en el almacén y en los
+              presupuestos de los mecánicos. El kardex y las órdenes donde se usó conservan su historial, y el código {porEliminar.codigo} no se
+              volverá a usar.
+            </p>
+            {porEliminar.stockActual > 0 && (
+              <p className="inv-eliminar-stock" role="note">
+                Aún tiene{" "}
+                <strong>
+                  {formatoCantidad(porEliminar.stockActual)} {textoUnidad(porEliminar.unidad, porEliminar.stockActual)}
+                </strong>{" "}
+                en el almacén ({formatoSoles(porEliminar.stockActual * porEliminar.costoUnitario)}), que dejarán de contarse en el inventario.
+              </p>
+            )}
+            {errorEliminar && (
+              <p className="form-error-general" role="alert">
+                {errorEliminar}
+              </p>
+            )}
+            <div className="form-acciones">
+              <button type="button" className="btn btn-sec" onClick={() => setPorEliminar(null)} disabled={eliminando}>
+                Cancelar
+              </button>
+              <button type="button" className="btn btn-peligro" onClick={confirmarEliminar} disabled={eliminando}>
+                {eliminando && <span className="btn-spinner" aria-hidden="true" />}
+                {eliminando ? "Eliminando..." : "Sí, eliminar"}
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
 
       <Aviso aviso={aviso} alCerrar={cerrarAviso} />

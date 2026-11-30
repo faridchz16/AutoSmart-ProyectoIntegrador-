@@ -3,8 +3,11 @@ import {
   crearMaterial,
   editarMaterial,
   normalizarCodigo,
+  CATEGORIAS_MATERIAL,
+  categoriaDeCodigo,
+  siguienteCodigo,
+  sugerirCategoria,
   UNIDADES,
-  MAX_CODIGO,
   MAX_NOMBRE,
   textoUnidad,
   formatoSoles,
@@ -13,18 +16,16 @@ import {
 
 /* Formulario de material (T57.2): sirve para registrar (material = null) y para editar.
    Mismas reglas que el backend (T57.1): código único, costo ≥ 0 y stock mínimo entero.
-   El stock actual no se edita aquí. */
+   El código ya no se escribe: al registrar se elige la categoría y se asigna el siguiente libre
+   (FIL-001, FIL-002…). La categoría se sugiere según el nombre. Al editar, el código no cambia
+   para no perder la trazabilidad del kardex y de las órdenes. El stock actual no se edita aquí. */
 
-const PATRON_CODIGO = /^[A-Z0-9][A-Z0-9-]*$/;
+const MAX_REINTENTOS = 5;
 
-function validar(datos, codigosUsados, codigoOriginal) {
+function validar(datos, editando) {
   const errores = {};
 
-  const codigo = normalizarCodigo(datos.codigo);
-  if (!codigo) errores.codigo = "Ingresa el código del material.";
-  else if (codigo.length < 3 || codigo.length > MAX_CODIGO) errores.codigo = `Entre 3 y ${MAX_CODIGO} caracteres.`;
-  else if (!PATRON_CODIGO.test(codigo)) errores.codigo = "Usa solo letras, números y guiones (ej. FIL-001).";
-  else if (codigo !== codigoOriginal && codigosUsados.includes(codigo)) errores.codigo = `El código ${codigo} ya está registrado.`;
+  if (!editando && !datos.categoria) errores.categoria = "Elige la categoría para generar el código.";
 
   const nombre = datos.nombre.trim();
   if (!nombre) errores.nombre = "Ingresa el nombre del material.";
@@ -51,7 +52,7 @@ function validar(datos, codigosUsados, codigoOriginal) {
 function FormMaterial({ material, codigosUsados = [], alGuardar, alCerrar }) {
   const editando = !!material;
   const inicial = {
-    codigo: material?.codigo ?? "",
+    categoria: "",
     nombre: material?.nombre ?? "",
     unidad: material?.unidad ?? "unidad",
     costo: material ? String(material.costoUnitario) : "",
@@ -61,6 +62,12 @@ function FormMaterial({ material, codigosUsados = [], alGuardar, alCerrar }) {
   const [errores, setErrores] = useState({});
   const [errorGeneral, setErrorGeneral] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [categoriaElegida, setCategoriaElegida] = useState(false); // la eligió el usuario (no se sugiere encima)
+  const [ocupados, setOcupados] = useState([]); // códigos que el backend rechazó por repetidos
+
+  const usados = [...codigosUsados, ...ocupados];
+  const codigo = editando ? material.codigo : datos.categoria ? siguienteCodigo(datos.categoria, usados) : "";
+  const categoriaActual = editando ? categoriaDeCodigo(material.codigo) : CATEGORIAS_MATERIAL.find((c) => c.prefijo === datos.categoria);
 
   const sinCambios = editando && Object.keys(inicial).every((k) => inicial[k] === datos[k]);
   // Si el material tiene una unidad que no está en la lista (registrada desde otro cliente), se ofrece igual
@@ -73,14 +80,25 @@ function FormMaterial({ material, codigosUsados = [], alGuardar, alCerrar }) {
   };
   const cambiar = (campo) => (e) => actualizar(campo, e.target.value);
 
+  // Al escribir el nombre se sugiere la categoría, mientras el usuario no haya elegido una
+  const cambiarNombre = (e) => {
+    const nombre = e.target.value;
+    actualizar("nombre", nombre);
+    if (!editando && !categoriaElegida) {
+      const sugerida = sugerirCategoria(nombre);
+      setDatos((d) => ({ ...d, nombre, categoria: sugerida?.prefijo ?? "" }));
+      if (sugerida) setErrores((er) => ({ ...er, categoria: "" }));
+    }
+  };
+
   const enviar = async (e) => {
     e.preventDefault();
-    const nuevos = validar(datos, codigosUsados, material?.codigo);
+    const nuevos = validar(datos, editando);
     setErrores(nuevos);
     if (Object.keys(nuevos).length) return;
 
     const cuerpo = {
-      codigo: normalizarCodigo(datos.codigo),
+      codigo,
       nombre: datos.nombre.trim(),
       unidad: datos.unidad,
       costoUnitario: Number(String(datos.costo).replace(",", ".")),
@@ -88,15 +106,35 @@ function FormMaterial({ material, codigosUsados = [], alGuardar, alCerrar }) {
     };
 
     setEnviando(true);
-    try {
-      const guardado = editando ? await editarMaterial(material.id, cuerpo) : await crearMaterial(cuerpo);
-      alGuardar(guardado, editando);
-    } catch (err) {
-      // 409: código repetido -> se marca en el campo
-      if (err.status === 409) setErrores((er) => ({ ...er, codigo: err.message }));
-      else setErrorGeneral(err.message);
-      setEnviando(false);
+    if (editando) {
+      try {
+        alGuardar(await editarMaterial(material.id, cuerpo), true);
+      } catch (err) {
+        setErrorGeneral(err.message);
+        setEnviando(false);
+      }
+      return;
     }
+
+    // Si otro administrador registró el mismo código al mismo tiempo (409), se usa el siguiente libre
+    const rechazados = [];
+    for (let intento = 0; intento < MAX_REINTENTOS; intento++) {
+      const codigoIntento = intento === 0 ? codigo : siguienteCodigo(datos.categoria, [...usados, ...rechazados]);
+      try {
+        const guardado = await crearMaterial({ ...cuerpo, codigo: codigoIntento });
+        alGuardar(guardado, false);
+        return;
+      } catch (err) {
+        if (err.status !== 409) {
+          setErrorGeneral(err.message);
+          break;
+        }
+        rechazados.push(normalizarCodigo(codigoIntento));
+        if (intento === MAX_REINTENTOS - 1) setErrorGeneral("No se pudo asignar un código libre. Actualiza el inventario e inténtalo de nuevo.");
+      }
+    }
+    setOcupados((o) => [...o, ...rechazados]);
+    setEnviando(false);
   };
 
   return (
@@ -105,39 +143,65 @@ function FormMaterial({ material, codigosUsados = [], alGuardar, alCerrar }) {
 
       <div className="campo-doble inv-cod-nom">
         <div className="campo">
-          <label htmlFor="mat-codigo">Código</label>
-          <input
-            id="mat-codigo"
-            className="inv-input-codigo"
-            autoFocus={!editando}
-            autoComplete="off"
-            maxLength={MAX_CODIGO}
-            placeholder="FIL-001"
-            value={datos.codigo}
-            onChange={(e) => actualizar("codigo", e.target.value.toUpperCase())}
-            aria-invalid={!!errores.codigo}
-            aria-describedby="mat-codigo-ayuda"
-          />
-          <p id="mat-codigo-ayuda" className={errores.codigo ? "campo-error" : "campo-ayuda"}>
-            {errores.codigo || "Único. Ej. FIL-001"}
-          </p>
-        </div>
-
-        <div className="campo">
           <label htmlFor="mat-nombre">Nombre</label>
           <input
             id="mat-nombre"
-            autoFocus={editando}
+            autoFocus
             autoComplete="off"
             maxLength={MAX_NOMBRE}
             placeholder="Ej. Filtro de aceite"
             value={datos.nombre}
-            onChange={cambiar("nombre")}
+            onChange={cambiarNombre}
             aria-invalid={!!errores.nombre}
             aria-describedby={errores.nombre ? "mat-nombre-error" : undefined}
           />
           {errores.nombre && <p id="mat-nombre-error" className="campo-error">{errores.nombre}</p>}
         </div>
+
+        <div className="campo">
+          <label htmlFor="mat-categoria">Categoría</label>
+          {editando ? (
+            <input id="mat-categoria" value={categoriaActual?.nombre ?? "Sin categoría"} disabled />
+          ) : (
+            <select
+              id="mat-categoria"
+              value={datos.categoria}
+              onChange={(e) => {
+                setCategoriaElegida(true);
+                actualizar("categoria", e.target.value);
+              }}
+              aria-invalid={!!errores.categoria}
+              aria-describedby="mat-categoria-ayuda"
+            >
+              <option value="">Elige una categoría</option>
+              {CATEGORIAS_MATERIAL.map((c) => (
+                <option key={c.prefijo} value={c.prefijo}>
+                  {c.nombre} ({c.prefijo})
+                </option>
+              ))}
+            </select>
+          )}
+          <p id="mat-categoria-ayuda" className={errores.categoria ? "campo-error" : "campo-ayuda"}>
+            {errores.categoria ||
+              (editando
+                ? "Se reconoce por el código."
+                : datos.categoria && !categoriaElegida
+                  ? "Sugerida por el nombre; puedes cambiarla."
+                  : "Define el código del material.")}
+          </p>
+        </div>
+      </div>
+
+      <div className={codigo ? "inv-codigo-auto" : "inv-codigo-auto vacio"} aria-live="polite">
+        <span>Código</span>
+        <strong className="inv-codigo">{codigo || "———"}</strong>
+        <small>
+          {editando
+            ? "El código no cambia: así el kardex y las órdenes siguen enlazados."
+            : codigo
+              ? "Se asigna solo: es el siguiente libre de la categoría."
+              : "Se genera al elegir la categoría."}
+        </small>
       </div>
 
       <div className="inv-triple">

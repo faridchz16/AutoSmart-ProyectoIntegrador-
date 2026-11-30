@@ -1093,9 +1093,24 @@ export async function obtenerKardex(idMaterial) {
   return movimientos.filter((x) => x.idMaterial === Number(idMaterial)).map((x) => ({ ...x }));
 }
 
-export async function listarMateriales() {
+export async function listarMateriales(incluirInactivos = false) {
   await esperar();
-  return materiales.map(copiaMaterial).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  return materiales
+    .filter((m) => incluirInactivos || m.activo !== false)
+    .map((m) => ({ ...copiaMaterial(m), activo: m.activo !== false }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+}
+
+// Borrado lógico como el contrato pedido al backend: 409 con solicitudes pendientes o si ya estaba eliminado
+export async function eliminarMaterial(id) {
+  await esperar(400);
+  const material = materiales.find((m) => m.idMaterial === Number(id));
+  if (!material) throw Object.assign(new Error("Material no encontrado"), { status: 404 });
+  if (material.activo === false) throw Object.assign(new Error("El material ya fue eliminado"), { status: 409 });
+  if (solicitudesAlmacen.some((s) => s.idMaterial === material.idMaterial && s.estado === "PENDIENTE")) {
+    throw Object.assign(new Error("El material tiene solicitudes pendientes"), { status: 409 });
+  }
+  material.activo = false;
 }
 
 export async function crearMaterial(datos) {

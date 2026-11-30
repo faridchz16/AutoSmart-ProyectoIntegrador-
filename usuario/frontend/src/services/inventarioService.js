@@ -8,6 +8,10 @@ import * as prueba from "./datosPrueba";
      GET  /admin/materials/{id}     -> un material; 404 si no existe
      POST /admin/materials          -> crea; 201. 409 si el código ya existe
      PUT  /admin/materials/{id}     -> edita; 409 si el código lo usa otro material
+     DELETE /admin/materials/{id}   -> 204: lo desactiva (borrado lógico; el kardex y las órdenes lo conservan).
+          404 si no existe, 409 si tiene solicitudes pendientes o ya estaba eliminado. Contrato pedido a Farid:
+          mientras el backend no lo tenga responde 405 y la web lo explica.
+     GET  /admin/materials?incluirInactivos=true -> también los eliminados (campo activo), para no repetir códigos
    Cuerpo:    { codigo, nombre, unidad, costoUnitario, stockMinimo }
    Respuesta: { idMaterial, codigo, nombre, unidad, costoUnitario, stockActual, stockMinimo, bajoStock }
    Reglas del backend: código único (lo guarda en mayúsculas, máx. 30), nombre máx. 100,
@@ -63,6 +67,46 @@ export function unidadDelFormulario(unidad) {
 // "fre-001 " -> "FRE-001"
 export const normalizarCodigo = (codigo) => String(codigo ?? "").trim().toUpperCase();
 
+/* ---------- Código automático por categoría ----------
+   El código se arma con el prefijo de la categoría y el siguiente número libre: FIL-001, FIL-002, LUB-001…
+   El backend solo exige que sea único; la categoría no se guarda aparte: se reconoce por el prefijo. */
+
+export const CATEGORIAS_MATERIAL = [
+  { prefijo: "FIL", nombre: "Filtros", palabras: ["filtro"] },
+  { prefijo: "LUB", nombre: "Aceites y fluidos", palabras: ["aceite", "lubricante", "grasa", "liquido", "refrigerante", "atf", "dot", "aditivo", "hidrolina"] },
+  { prefijo: "FRE", nombre: "Frenos", palabras: ["freno", "pastilla", "zapata", "disco", "tambor", "caliper", "balata"] },
+  { prefijo: "SUS", nombre: "Suspensión y dirección", palabras: ["amortiguador", "rotula", "terminal", "muelle", "resorte", "buje", "barra", "direccion", "suspension", "espiral"] },
+  { prefijo: "MOT", nombre: "Motor y encendido", palabras: ["bujia", "distribucion", "correa", "faja", "empaquetadura", "junta", "bobina", "inyector", "bomba", "motor", "embrague", "valvula", "piston", "termostato"] },
+  { prefijo: "ELE", nombre: "Eléctrico y baterías", palabras: ["bateria", "foco", "fusible", "alternador", "arrancador", "sensor", "cable", "rele", "luz", "faro"] },
+  { prefijo: "NEU", nombre: "Llantas y neumáticos", palabras: ["llanta", "neumatico", "camara", "valvula de aire", "aro"] },
+  { prefijo: "CAR", nombre: "Carrocería y accesorios", palabras: ["plumilla", "espejo", "parachoque", "moldura", "tapiz", "alfombra", "manija", "chapa"] },
+  { prefijo: "INS", nombre: "Insumos de taller", palabras: ["limpiador", "desengrasante", "silicona", "cinta", "trapo", "guante", "adhesivo", "pegamento", "lija", "spray", "shampoo", "cera"] },
+  { prefijo: "REP", nombre: "Repuestos varios", palabras: [] },
+];
+
+const enMinusculasSinTildes = (s) => sinTildes(String(s ?? "").toLowerCase());
+
+// "FIL-004" -> { prefijo: "FIL", nombre: "Filtros" }; null si el prefijo no es de una categoría conocida
+export const categoriaDeCodigo = (codigo) =>
+  CATEGORIAS_MATERIAL.find((c) => normalizarCodigo(codigo).startsWith(`${c.prefijo}-`)) ?? null;
+
+// Siguiente código libre de la categoría: con FIL-001…FIL-004 usados -> "FIL-005"
+export function siguienteCodigo(prefijo, codigosUsados = []) {
+  const patron = new RegExp(`^${prefijo}-(\\d+)$`);
+  const mayor = codigosUsados.reduce((max, c) => {
+    const m = normalizarCodigo(c).match(patron);
+    return m ? Math.max(max, Number(m[1])) : max;
+  }, 0);
+  return `${prefijo}-${String(mayor + 1).padStart(3, "0")}`;
+}
+
+// Categoría sugerida por el nombre ("Pastillas de freno traseras" -> FRE); null si no se reconoce
+export function sugerirCategoria(nombre) {
+  const texto = enMinusculasSinTildes(nombre);
+  if (texto.trim().length < 3) return null;
+  return CATEGORIAS_MATERIAL.find((c) => c.palabras.some((p) => texto.includes(p))) ?? null;
+}
+
 const numero = (n) => {
   const v = Number(n);
   return Number.isFinite(v) ? v : 0;
@@ -80,15 +124,20 @@ function normalizarMaterial(m = {}) {
     stockActual,
     stockMinimo,
     bajoStock: m.bajoStock ?? stockActual <= stockMinimo,
+    activo: m.activo !== false,
   };
 }
 
 const aLista = (datos) => (Array.isArray(datos) ? datos : datos?.contenido ?? datos?.content ?? []);
 
-export async function listarMateriales() {
+// incluirInactivos: también los eliminados (activo = false); sin el parámetro solo vienen los activos
+export async function listarMateriales({ incluirInactivos = false } = {}) {
   try {
-    const datos = prueba.DATOS_PRUEBA ? await prueba.listarMateriales() : await apiFetch("/admin/materials");
-    return aLista(datos).map(normalizarMaterial);
+    const datos = prueba.DATOS_PRUEBA
+      ? await prueba.listarMateriales(incluirInactivos)
+      : await apiFetch(`/admin/materials${incluirInactivos ? "?incluirInactivos=true" : ""}`);
+    const lista = aLista(datos).map(normalizarMaterial);
+    return incluirInactivos ? lista : lista.filter((m) => m.activo);
   } catch (e) {
     if (e.status === 404 || e.status === 405) {
       throw new Error("El servidor todavía no tiene el inventario (falta GET /admin/materials del backend).", {
@@ -111,6 +160,18 @@ export async function editarMaterial(id, material) {
     ? await prueba.editarMaterial(id, material)
     : await apiFetch(`/admin/materials/${id}`, { metodo: "PUT", cuerpo: material });
   return normalizarMaterial({ idMaterial: id, ...material, ...datos });
+}
+
+export async function eliminarMaterial(id) {
+  if (prueba.DATOS_PRUEBA) return prueba.eliminarMaterial(id);
+  try {
+    await apiFetch(`/admin/materials/${id}`, { metodo: "DELETE" });
+  } catch (e) {
+    if (e.status === 405 || e.status === 501) {
+      throw new Error("El servidor todavía no permite eliminar materiales: falta DELETE /admin/materials/{id} en el backend.", { cause: e });
+    }
+    throw e;
+  }
 }
 
 /* ---------- Ingresos de mercadería y kardex (T58.2) ---------- */

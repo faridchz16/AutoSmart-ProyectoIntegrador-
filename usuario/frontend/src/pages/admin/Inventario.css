@@ -48,20 +48,44 @@
 .inv-valor { color: #3b4a66; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ---------- Formulario ---------- */
-.inv-cod-nom { grid-template-columns: 0.75fr 1.25fr; }
+.inv-cod-nom { grid-template-columns: 1.25fr 0.95fr; }
+
+/* Código generado según la categoría */
+.inv-codigo-auto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border: 1px dashed #c9d6f0;
+  border-radius: 10px;
+  background: #f8faff;
+}
+.inv-codigo-auto > span { color: #5b6b88; font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.inv-codigo-auto .inv-codigo { font-size: 0.95rem; border-color: #9db6f5; background: #fff; color: #1150e8; }
+.inv-codigo-auto.vacio .inv-codigo { color: #9aa8c0; border-color: #d6e0f2; }
+.inv-codigo-auto small { flex: 1 1 220px; color: #7a8aa6; font-size: 0.8rem; }
+
+/* Categoría bajo el código en la tabla y filtro por categoría */
+.inv-cat { display: block; margin-top: 3px; color: #7a8aa6; font-size: 0.74rem; white-space: nowrap; }
+.inv-filtro-cat { display: flex; flex: 0 1 240px; }
+.inv-filtro-cat select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d6e0f2;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.92rem;
+  color: #0b1b3a;
+  cursor: pointer;
+}
+.inv-filtro-cat select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15); }
 
 .inv-triple { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 
 /* Si la ayuda de un campo ocupa dos líneas, el campo vecino no se estira */
 .inv-form .campo { align-content: start; }
-
-.inv-input-codigo {
-  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.inv-input-codigo::placeholder { text-transform: none; }
 
 .inv-nota {
   display: grid;
@@ -213,4 +237,14 @@
 @media (max-width: 720px) {
   .inv-fila-alerta td:first-child { box-shadow: none; }
   .inv-tabla tr.inv-fila-alerta { border-color: #fda4af; }
+}
+
+/* ---------- Eliminar ---------- */
+.inv-btn-eliminar { color: #be123c; }
+.inv-btn-eliminar:hover { border-color: #fda4af; background: #fff1f2; }
+.inv-eliminar-stock { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff7e0; color: #92600a; font-size: 0.9rem; line-height: 1.5; }
+.col-acciones .inv-btn-eliminar { margin-left: 6px; }
+
+@media (max-width: 720px) {
+  .inv-filtro-cat { flex: 1 1 100%; }
 }
