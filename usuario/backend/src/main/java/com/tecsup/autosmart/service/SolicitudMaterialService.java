@@ -38,6 +38,7 @@ public class SolicitudMaterialService {
         ordenService.validarEnProceso(orden);
 
         Material material = materialService.buscarPorId(req.getIdMaterial());
+        material.validarActivo();
         if (material.getStockActual() < req.getCantidad()) {
             throw new ConflictException("Stock insuficiente de " + material.getNombre()
                     + ": disponible " + material.getStockActual() + ", solicitado " + req.getCantidad());

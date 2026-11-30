@@ -46,6 +46,7 @@ public class KardexService {
     @Transactional
     public MovimientoResponse registrarEntrada(String correoAdmin, Long idMaterial, IngresoStockRequest req) {
         Material material = materialService.buscarPorId(idMaterial);
+        material.validarActivo();
 
         if (req.getCostoUnitario() != null) {
             material.setCostoUnitario(req.getCostoUnitario().setScale(2, RoundingMode.HALF_UP));
@@ -71,6 +72,7 @@ public class KardexService {
     public MovimientoResponse registrarSalida(OrdenTrabajo orden, Long idMaterial, int cantidad,
                                               String correoUsuario, String referencia) {
         Material material = materialService.buscarPorId(idMaterial);
+        material.validarActivo();
         BigDecimal costo = material.descontar(cantidad);
         materialRepository.saveAndFlush(material);
 

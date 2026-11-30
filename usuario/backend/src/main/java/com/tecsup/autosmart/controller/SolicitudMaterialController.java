@@ -27,7 +27,7 @@ public class SolicitudMaterialController {
 
     @GetMapping("/materials")
     public ResponseEntity<List<MaterialResponse>> buscarMateriales(@RequestParam(required = false) String buscar) {
-        return ResponseEntity.ok(materialService.listar(buscar, false));
+        return ResponseEntity.ok(materialService.listar(buscar, false, false));
     }
 
     @PostMapping("/work-orders/{id}/material-requests")

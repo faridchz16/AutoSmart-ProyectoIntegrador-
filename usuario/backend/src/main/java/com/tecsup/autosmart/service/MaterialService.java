@@ -4,8 +4,10 @@ import com.tecsup.autosmart.dto.MaterialRequest;
 import com.tecsup.autosmart.dto.MaterialResponse;
 import com.tecsup.autosmart.exception.ConflictException;
 import com.tecsup.autosmart.exception.NotFoundException;
+import com.tecsup.autosmart.model.EstadoSolicitud;
 import com.tecsup.autosmart.model.Material;
 import com.tecsup.autosmart.repository.MaterialRepository;
+import com.tecsup.autosmart.repository.SolicitudMaterialRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,9 +19,11 @@ import java.util.stream.Collectors;
 public class MaterialService {
 
     private final MaterialRepository materialRepository;
+    private final SolicitudMaterialRepository solicitudRepository;
 
-    public MaterialService(MaterialRepository materialRepository) {
+    public MaterialService(MaterialRepository materialRepository, SolicitudMaterialRepository solicitudRepository) {
         this.materialRepository = materialRepository;
+        this.solicitudRepository = solicitudRepository;
     }
 
     @Transactional
@@ -46,11 +50,34 @@ public class MaterialService {
         return aRespuesta(materialRepository.save(material));
     }
 
+    @Transactional
+    public void eliminar(Long idMaterial) {
+        Material material = buscarPorId(idMaterial);
+        if (material.isActivo()
+                && solicitudRepository.existsByMaterial_IdMaterialAndEstado(idMaterial, EstadoSolicitud.PENDIENTE)) {
+            throw new ConflictException("El material tiene solicitudes pendientes");
+        }
+        material.desactivar();
+        materialRepository.save(material);
+    }
+
+    @Transactional
+    public MaterialResponse reactivar(Long idMaterial) {
+        Material material = buscarPorId(idMaterial);
+        material.reactivar();
+        return aRespuesta(materialRepository.save(material));
+    }
+
     @Transactional(readOnly = true)
-    public List<MaterialResponse> listar(String buscar, boolean soloBajoStock) {
-        List<Material> materiales = (buscar == null || buscar.isBlank())
-                ? materialRepository.findAllByOrderByNombreAsc()
-                : materialRepository.buscar(buscar.trim());
+    public List<MaterialResponse> listar(String buscar, boolean soloBajoStock, boolean incluirInactivos) {
+        boolean sinTexto = buscar == null || buscar.isBlank();
+        List<Material> materiales;
+        if (incluirInactivos) {
+            materiales = sinTexto ? materialRepository.findAllByOrderByNombreAsc() : materialRepository.buscar(buscar.trim());
+        } else {
+            materiales = sinTexto ? materialRepository.findByActivoTrueOrderByNombreAsc()
+                    : materialRepository.buscarActivos(buscar.trim());
+        }
         return materiales.stream()
                 .filter(m -> !soloBajoStock || m.isBajoStock())
                 .map(this::aRespuesta)
@@ -88,6 +115,7 @@ public class MaterialService {
         res.setStockActual(m.getStockActual());
         res.setStockMinimo(m.getStockMinimo());
         res.setBajoStock(m.isBajoStock());
+        res.setActivo(m.isActivo());
         return res;
     }
 }
