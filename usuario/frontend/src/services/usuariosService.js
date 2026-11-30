@@ -79,3 +79,10 @@ export async function cambiarEstadoUsuario(id, activo) {
     : await apiFetch(`/admin/users/${id}/estado`, { metodo: "PATCH", cuerpo: { activo } });
   return { activo: datos?.activo ?? activo };
 }
+
+// Nombre de la cuenta con la sesión abierta (GET /users/me sirve para cualquier rol). En datos de prueba no hay
+// cuenta del administrador: se devuelve null y la pantalla usa el correo.
+export async function obtenerMiCuenta() {
+  if (prueba.DATOS_PRUEBA) return null;
+  return normalizarUsuario(await apiFetch("/users/me"));
+}
