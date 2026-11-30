@@ -8,12 +8,16 @@ import * as prueba from "./datosPrueba";
      GET  /admin/materials/{id}     -> un material; 404 si no existe
      POST /admin/materials          -> crea; 201. 409 si el código ya existe
      PUT  /admin/materials/{id}     -> edita; 409 si el código lo usa otro material
-     DELETE /admin/materials/{id}   -> 204: lo desactiva (borrado lógico; el kardex y las órdenes lo conservan).
-          404 si no existe, 409 si tiene solicitudes pendientes o ya estaba eliminado. Contrato pedido a Farid:
-          mientras el backend no lo tenga responde 405 y la web lo explica.
-     GET  /admin/materials?incluirInactivos=true -> también los eliminados (campo activo), para no repetir códigos
+   Borrado lógico (backend de Farid, PR #118):
+     DELETE /admin/materials/{id}   -> 204: lo desactiva (el kardex y las órdenes antiguas lo conservan).
+          404 "Material no encontrado", 409 "El material tiene solicitudes pendientes" o "El material ya fue eliminado"
+     PUT  /admin/materials/{id}/reactivate -> 200 con el material; 409 "El material ya esta activo"
+     GET  /admin/materials          -> por defecto solo los activos
+          ?incluirInactivos=true     también los eliminados (campo activo); se usan para no repetir códigos
+     El código sigue siendo único aunque el material esté eliminado. Ingresos, solicitudes y consumos sobre un
+     material eliminado responden 409 "El material fue eliminado".
    Cuerpo:    { codigo, nombre, unidad, costoUnitario, stockMinimo }
-   Respuesta: { idMaterial, codigo, nombre, unidad, costoUnitario, stockActual, stockMinimo, bajoStock }
+   Respuesta: { idMaterial, codigo, nombre, unidad, costoUnitario, stockActual, stockMinimo, bajoStock, activo }
    Reglas del backend: código único (lo guarda en mayúsculas, máx. 30), nombre máx. 100,
    unidad de texto libre (la guarda en minúsculas, máx. 20), costo ≥ 0 (2 decimales), stock mínimo entero ≥ 0.
    Ingresos y kardex (T58.1):
@@ -162,15 +166,39 @@ export async function editarMaterial(id, material) {
   return normalizarMaterial({ idMaterial: id, ...material, ...datos });
 }
 
+// Mensajes del backend explicados para el administrador
+function errorBorrado(e) {
+  const texto = String(e.message ?? "").toLowerCase();
+  if (e.status === 405 || e.status === 501) {
+    return new Error("El servidor no permite eliminar ni restaurar materiales: actualiza el backend a la versión de main.", { cause: e });
+  }
+  if (e.status === 409 && texto.includes("solicitudes pendientes")) {
+    return Object.assign(
+      new Error("Tiene solicitudes de repuestos pendientes. Apruébalas o recházalas en «Solicitudes de repuestos» y vuelve a intentarlo.", { cause: e }),
+      { status: 409, pendientes: true },
+    );
+  }
+  return e;
+}
+
 export async function eliminarMaterial(id) {
-  if (prueba.DATOS_PRUEBA) return prueba.eliminarMaterial(id);
   try {
-    await apiFetch(`/admin/materials/${id}`, { metodo: "DELETE" });
+    if (prueba.DATOS_PRUEBA) await prueba.eliminarMaterial(id);
+    else await apiFetch(`/admin/materials/${id}`, { metodo: "DELETE" });
   } catch (e) {
-    if (e.status === 405 || e.status === 501) {
-      throw new Error("El servidor todavía no permite eliminar materiales: falta DELETE /admin/materials/{id} en el backend.", { cause: e });
-    }
-    throw e;
+    throw errorBorrado(e);
+  }
+}
+
+// Devuelve al inventario un material eliminado (con el stock que tenía)
+export async function reactivarMaterial(id) {
+  try {
+    const datos = prueba.DATOS_PRUEBA
+      ? await prueba.reactivarMaterial(id)
+      : await apiFetch(`/admin/materials/${id}/reactivate`, { metodo: "PUT" });
+    return normalizarMaterial({ ...datos, activo: true });
+  } catch (e) {
+    throw errorBorrado(e);
   }
 }
 

@@ -245,6 +245,49 @@
 .inv-eliminar-stock { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff7e0; color: #92600a; font-size: 0.9rem; line-height: 1.5; }
 .col-acciones .inv-btn-eliminar { margin-left: 6px; }
 
+/* ---------- Eliminados y restaurar ---------- */
+.inv-filtro-elim {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid #d6e0f2;
+  border-radius: 999px;
+  background: #fff;
+  color: #4a5a78;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.inv-filtro-elim:hover { background: #f4f7fc; }
+.inv-filtro-elim.activo { border-color: #4a5a78; background: #4a5a78; color: #fff; }
+.inv-filtro-elim:focus-visible { outline: 3px solid #93b4ff; outline-offset: 2px; }
+
+.inv-banda-elim {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border: 1px solid #d6e0f2;
+  border-radius: 12px;
+  background: #f4f7fc;
+}
+.inv-banda-elim p { margin: 0; color: #4a5a78; font-size: 0.9rem; line-height: 1.5; }
+.inv-banda-elim .btn { flex-shrink: 0; }
+
+.inv-fila-elim td { background: #fafbfd; }
+.inv-fila-elim .inv-codigo,
+.inv-fila-elim .servicio-info strong { color: #6b7a96; text-decoration: line-through; text-decoration-color: #b6c2d8; }
+.inv-btn-restaurar { color: #1150e8; }
+.inv-btn-restaurar:hover:not(:disabled) { border-color: #93b4ff; background: #eef4ff; }
+.inv-btn-restaurar .btn-spinner { width: 14px; height: 14px; border-color: #c7d7fb; border-top-color: #1150e8; }
+
 @media (max-width: 720px) {
   .inv-filtro-cat { flex: 1 1 100%; }
+  .inv-banda-elim { flex-direction: column; align-items: stretch; }
 }
+.confirmar .form-error-general a { color: inherit; font-weight: 800; white-space: nowrap; }

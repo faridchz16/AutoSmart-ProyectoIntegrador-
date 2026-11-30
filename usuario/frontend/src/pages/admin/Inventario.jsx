@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   listarMateriales,
   eliminarMaterial,
+  reactivarMaterial,
   textoUnidad,
   formatoSoles,
   formatoCantidad,
@@ -28,7 +29,8 @@ import "./Inventario.css";
    T60.1: materiales con stock ≤ mínimo en rojo («Reponer» / «Agotado») y filtro «Solo bajo stock»
           (también se abre filtrado con /admin/inventario?filtro=bajo-stock, desde el resumen).
    Mejoras: el código se genera por categoría (FIL-001, LUB-002…), la lista se filtra por categoría
-   y el administrador puede eliminar un material (borrado lógico: DELETE /admin/materials/{id}). */
+   y el administrador puede eliminar un material (borrado lógico: DELETE /admin/materials/{id}).
+   Los eliminados se ven en «Eliminados» y se pueden restaurar (PUT /admin/materials/{id}/reactivate). */
 
 const TAMANO = 10;
 
@@ -45,6 +47,13 @@ const IconoEliminar = () => (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M4 7h16M10 11v6M14 11v6" />
     <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+  </svg>
+);
+
+const IconoRestaurar = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5" />
+    <path d="M4 4v4.5h4.5" />
   </svg>
 );
 
@@ -68,7 +77,9 @@ function Inventario() {
   const [aviso, setAviso] = useState(null);
   const [porEliminar, setPorEliminar] = useState(null);
   const [eliminando, setEliminando] = useState(false);
-  const [errorEliminar, setErrorEliminar] = useState("");
+  const [errorEliminar, setErrorEliminar] = useState(null); // { texto, pendientes }
+  const [verEliminados, setVerEliminados] = useState(false);
+  const [restaurando, setRestaurando] = useState(null); // id del material que se está restaurando
 
   const cargando = resultado.clave !== recarga;
   const primeraCarga = resultado.clave === null;
@@ -92,10 +103,13 @@ function Inventario() {
   }, [recarga]);
 
   const materiales = resultado.materiales.filter((m) => m.activo);
+  const eliminados = resultado.materiales.filter((m) => !m.activo);
+  const enEliminados = verEliminados && eliminados.length > 0;
+  const base = enEliminados ? eliminados : materiales;
   const texto = sinTildes(busqueda.trim());
   const enAlertas = materiales.filter(enAlerta);
-  const filtrados = materiales
-    .filter((m) => !soloBajo || enAlerta(m))
+  const filtrados = base
+    .filter((m) => enEliminados || !soloBajo || enAlerta(m))
     .filter((m) => !categoria || (categoria === "OTROS" ? !categoriaDeCodigo(m.codigo) : m.codigo.startsWith(`${categoria}-`)))
     .filter((m) => !texto || sinTildes(`${m.codigo} ${m.nombre}`).includes(texto))
     .sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
@@ -105,10 +119,16 @@ function Inventario() {
   const valorStock = materiales.reduce((total, m) => total + m.stockActual * m.costoUnitario, 0);
   const codigosUsados = resultado.materiales.map((m) => m.codigo);
   // Categorías presentes en el almacén, con cuántos materiales tiene cada una
-  const conteoCategorias = CATEGORIAS_MATERIAL.map((c) => ({ ...c, total: materiales.filter((m) => m.codigo.startsWith(`${c.prefijo}-`)).length })).filter(
+  const conteoCategorias = CATEGORIAS_MATERIAL.map((c) => ({ ...c, total: base.filter((m) => m.codigo.startsWith(`${c.prefijo}-`)).length })).filter(
     (c) => c.total,
   );
-  const sinCategoria = materiales.filter((m) => !categoriaDeCodigo(m.codigo)).length;
+  const sinCategoria = base.filter((m) => !categoriaDeCodigo(m.codigo)).length;
+
+  const cambiarVista = (eliminadosVisibles) => {
+    setVerEliminados(eliminadosVisibles);
+    setCategoria("");
+    setPagina(0);
+  };
 
   const cambiarSoloBajo = (activo) => {
     setParametros(activo ? { filtro: "bajo-stock" } : {}, { replace: true });
@@ -132,21 +152,39 @@ function Inventario() {
   const confirmarEliminar = async () => {
     const m = porEliminar;
     setEliminando(true);
-    setErrorEliminar("");
+    setErrorEliminar(null);
     try {
       await eliminarMaterial(m.id);
       setResultado((r) => ({ ...r, materiales: r.materiales.map((x) => (x.id === m.id ? { ...x, activo: false } : x)) }));
       setPorEliminar(null);
       avisarCambioStock();
-      avisar("ok", `Se eliminó ${m.codigo} · "${m.nombre}" del inventario.`);
+      avisar("ok", `Se eliminó ${m.codigo} · "${m.nombre}" del inventario. Puedes restaurarlo desde «Eliminados».`);
     } catch (err) {
-      if (err.status === 404) {
+      const yaEliminado = err.status === 409 && /ya fue eliminado/i.test(err.message);
+      if (err.status === 404 || yaEliminado) {
         setPorEliminar(null);
         setRecarga((n) => n + 1);
-        avisar("error", "Ese material ya no existe. Se actualizó el inventario.");
-      } else setErrorEliminar(err.message);
+        avisar("error", yaEliminado ? "Ese material ya estaba eliminado. Se actualizó el inventario." : "Ese material ya no existe. Se actualizó el inventario.");
+      } else setErrorEliminar({ texto: err.message, pendientes: !!err.pendientes });
     } finally {
       setEliminando(false);
+    }
+  };
+
+  const restaurar = async (m) => {
+    setRestaurando(m.id);
+    try {
+      const activo = await reactivarMaterial(m.id);
+      const quedan = eliminados.length - 1;
+      setResultado((r) => ({ ...r, materiales: r.materiales.map((x) => (x.id === m.id ? { ...x, ...activo, activo: true } : x)) }));
+      if (!quedan) cambiarVista(false);
+      avisarCambioStock();
+      avisar("ok", `${m.codigo} · "${m.nombre}" volvió al inventario con ${formatoCantidad(activo.stockActual)} ${textoUnidad(activo.unidad, activo.stockActual)}.`);
+    } catch (err) {
+      if (err.status === 404 || err.status === 409) setRecarga((n) => n + 1);
+      avisar("error", err.status === 409 ? "Ese material ya estaba activo. Se actualizó el inventario." : err.message);
+    } finally {
+      setRestaurando(null);
     }
   };
 
@@ -222,7 +260,7 @@ function Inventario() {
                 setPagina(0);
               }}
             >
-              <option value="">Todas las categorías ({materiales.length})</option>
+              <option value="">Todas las categorías ({base.length})</option>
               {conteoCategorias.map((c) => (
                 <option key={c.prefijo} value={c.prefijo}>
                   {c.nombre} ({c.total})
@@ -232,7 +270,7 @@ function Inventario() {
             </select>
           </label>
         )}
-        {!primeraCarga && !resultado.error && (
+        {!primeraCarga && !resultado.error && !enEliminados && (
           <button
             type="button"
             className={soloBajo ? "inv-filtro-bajo activo" : "inv-filtro-bajo"}
@@ -243,12 +281,35 @@ function Inventario() {
             Solo bajo stock ({enAlertas.length})
           </button>
         )}
-        {(texto || soloBajo || categoria) && !primeraCarga && !resultado.error && (
+        {!primeraCarga && !resultado.error && eliminados.length > 0 && (
+          <button
+            type="button"
+            className={enEliminados ? "inv-filtro-elim activo" : "inv-filtro-elim"}
+            aria-pressed={enEliminados}
+            onClick={() => cambiarVista(!enEliminados)}
+          >
+            <IconoEliminar />
+            Eliminados ({eliminados.length})
+          </button>
+        )}
+        {(texto || (soloBajo && !enEliminados) || categoria) && !primeraCarga && !resultado.error && (
           <span className="inv-encontrados" role="status">
-            {filtrados.length} de {materiales.length}
+            {filtrados.length} de {base.length}
           </span>
         )}
       </div>
+
+      {enEliminados && (
+        <div className="inv-banda-elim" role="status">
+          <p>
+            Estás viendo los <strong>materiales eliminados</strong>. No aparecen en el almacén ni en los presupuestos; sus códigos no se vuelven a
+            usar. Restaura uno para que vuelva al inventario con el stock que tenía.
+          </p>
+          <button type="button" className="btn btn-sec" onClick={() => cambiarVista(false)}>
+            Volver al inventario
+          </button>
+        </div>
+      )}
 
       {/* ---------- Tabla ---------- */}
       <div className={cargando && !primeraCarga ? "tabla-caja actualizando" : "tabla-caja"} aria-busy={cargando}>
@@ -263,10 +324,12 @@ function Inventario() {
         ) : !primeraCarga && filtrados.length === 0 ? (
           <div className="tabla-estado">
             <p className="tabla-estado-titulo">
-              {!materiales.length ? "El almacén está vacío" : soloBajo && !texto ? "No hay materiales por reponer" : "Sin resultados"}
+              {enEliminados ? "Sin resultados" : !materiales.length ? "El almacén está vacío" : soloBajo && !texto ? "No hay materiales por reponer" : "Sin resultados"}
             </p>
             <p>
-              {!materiales.length
+              {enEliminados
+                ? "Ningún material eliminado coincide con los filtros elegidos."
+                : !materiales.length
                 ? "Registra el primer material con el botón «Nuevo material»."
                 : soloBajo && !texto
                   ? "Todos los materiales están por encima de su stock mínimo."
@@ -300,7 +363,10 @@ function Inventario() {
                     </tr>
                   ))
                 : visibles.map((m) => (
-                    <tr key={m.id} className={enAlerta(m) ? (m.stockActual === 0 ? "inv-fila-alerta agotado" : "inv-fila-alerta") : undefined}>
+                    <tr
+                      key={m.id}
+                      className={!m.activo ? "inv-fila-elim" : enAlerta(m) ? (m.stockActual === 0 ? "inv-fila-alerta agotado" : "inv-fila-alerta") : undefined}
+                    >
                       <td data-label="Código">
                         <span className="inv-codigo">{m.codigo}</span>
                         <span className="inv-cat">{categoriaDeCodigo(m.codigo)?.nombre ?? "Sin categoría"}</span>
@@ -315,7 +381,7 @@ function Inventario() {
                         <span className="inv-stock">
                           <strong>{formatoCantidad(m.stockActual)}</strong> {textoUnidad(m.unidad, m.stockActual)}
                           <small>mín. {formatoCantidad(m.stockMinimo)}</small>
-                          {enAlerta(m) && <span className="inv-etq-alerta">{m.stockActual === 0 ? "Agotado" : "Reponer"}</span>}
+                          {m.activo && enAlerta(m) && <span className="inv-etq-alerta">{m.stockActual === 0 ? "Agotado" : "Reponer"}</span>}
                         </span>
                       </td>
                       <td data-label="Costo unit." className="col-num">
@@ -326,36 +392,51 @@ function Inventario() {
                         <span className="inv-valor">{formatoSoles(m.stockActual * m.costoUnitario)}</span>
                       </td>
                       <td data-label="Acciones" className="col-acciones">
-                        <button
-                          type="button"
-                          className="btn-icono inv-btn-ingreso"
-                          onClick={() => setIngreso(m)}
-                          aria-label={`Registrar ingreso de ${m.codigo} ${m.nombre}`}
-                        >
-                          <IconoIngreso />
-                          <span>Ingreso</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-icono"
-                          onClick={() => setFormulario({ material: m })}
-                          aria-label={`Editar ${m.codigo} ${m.nombre}`}
-                        >
-                          <IconoEditar />
-                          <span>Editar</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-icono inv-btn-eliminar"
-                          onClick={() => {
-                            setPorEliminar(m);
-                            setErrorEliminar("");
-                          }}
-                          aria-label={`Eliminar ${m.codigo} ${m.nombre}`}
-                        >
-                          <IconoEliminar />
-                          <span>Eliminar</span>
-                        </button>
+                        {!m.activo ? (
+                          <button
+                            type="button"
+                            className="btn-icono inv-btn-restaurar"
+                            onClick={() => restaurar(m)}
+                            disabled={restaurando !== null}
+                            aria-label={`Restaurar ${m.codigo} ${m.nombre}`}
+                          >
+                            {restaurando === m.id ? <span className="btn-spinner" aria-hidden="true" /> : <IconoRestaurar />}
+                            <span>{restaurando === m.id ? "Restaurando..." : "Restaurar"}</span>
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="btn-icono inv-btn-ingreso"
+                              onClick={() => setIngreso(m)}
+                              aria-label={`Registrar ingreso de ${m.codigo} ${m.nombre}`}
+                            >
+                              <IconoIngreso />
+                              <span>Ingreso</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-icono"
+                              onClick={() => setFormulario({ material: m })}
+                              aria-label={`Editar ${m.codigo} ${m.nombre}`}
+                            >
+                              <IconoEditar />
+                              <span>Editar</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-icono inv-btn-eliminar"
+                              onClick={() => {
+                                setPorEliminar(m);
+                                setErrorEliminar(null);
+                              }}
+                              aria-label={`Eliminar ${m.codigo} ${m.nombre}`}
+                            >
+                              <IconoEliminar />
+                              <span>Eliminar</span>
+                            </button>
+                          </>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -395,8 +476,8 @@ function Inventario() {
           <div className="confirmar">
             <p>
               ¿Eliminar <strong>{porEliminar.codigo} · {porEliminar.nombre}</strong> del inventario? Dejará de aparecer en el almacén y en los
-              presupuestos de los mecánicos. El kardex y las órdenes donde se usó conservan su historial, y el código {porEliminar.codigo} no se
-              volverá a usar.
+              presupuestos de los mecánicos. El kardex y las órdenes donde se usó conservan su historial, el código {porEliminar.codigo} no se
+              volverá a usar y podrás restaurarlo desde «Eliminados».
             </p>
             {porEliminar.stockActual > 0 && (
               <p className="inv-eliminar-stock" role="note">
@@ -409,7 +490,13 @@ function Inventario() {
             )}
             {errorEliminar && (
               <p className="form-error-general" role="alert">
-                {errorEliminar}
+                {errorEliminar.texto}
+                {errorEliminar.pendientes && (
+                  <>
+                    {" "}
+                    <Link to="/admin/solicitudes">Ir a Solicitudes de repuestos</Link>
+                  </>
+                )}
               </p>
             )}
             <div className="form-acciones">
