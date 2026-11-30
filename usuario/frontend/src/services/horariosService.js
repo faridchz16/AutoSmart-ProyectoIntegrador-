@@ -65,3 +65,70 @@ export function formatoHoras(minutos) {
   if (!h) return `${m} min`;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
+
+/* ---------- Horario semanal en un solo paso ----------
+   El mecánico elige los días y los tramos (p. ej., 08:00–13:00 y 14:00–18:00) y se aplica a toda la semana
+   con los mismos endpoints: por cada día se quitan los rangos que no coinciden y se crean los que faltan
+   (primero se borran, así nunca se cruzan con los nuevos). Los rangos que ya coinciden no se tocan. */
+
+export const MAX_TRAMOS = 4;
+export const PLANTILLAS = [
+  { nombre: "Lun a Vie · 8:00 a 17:00", dias: [1, 2, 3, 4, 5], tramos: [["08:00", "17:00"]] },
+  { nombre: "Lun a Vie · mañana y tarde", dias: [1, 2, 3, 4, 5], tramos: [["08:00", "13:00"], ["14:00", "18:00"]] },
+  { nombre: "Lun a Sáb · mañana y tarde", dias: [1, 2, 3, 4, 5, 6], tramos: [["08:00", "13:00"], ["14:00", "18:00"]] },
+  { nombre: "Lun a Sáb · solo mañana", dias: [1, 2, 3, 4, 5, 6], tramos: [["08:00", "13:00"]] },
+];
+
+// Errores de los tramos (índice -> mensaje) y error general; vacío si todo está bien
+export function validarTramos(tramos) {
+  const errores = {};
+  tramos.forEach(([ini, fin], i) => {
+    if (!ini || !fin) errores[i] = "Completa la hora de inicio y de fin.";
+    else if (duracionMinutos(ini, fin) <= 0) errores[i] = "La hora de fin debe ser posterior a la de inicio.";
+    else if (duracionMinutos(ini, fin) < 30) errores[i] = "Cada tramo debe durar al menos 30 minutos.";
+  });
+  const ordenados = tramos.map((t, i) => [...t, i]).filter(([ini, fin]) => ini && fin).sort((a, b) => a[0].localeCompare(b[0]));
+  for (let k = 1; k < ordenados.length; k++) {
+    if (ordenados[k][0] < ordenados[k - 1][1]) errores[ordenados[k][2]] = errores[ordenados[k][2]] ?? "Se cruza con otro tramo.";
+  }
+  return errores;
+}
+
+// Cambios necesarios para dejar la semana como se pide.
+// liberarOtros: los días no elegidos quedan libres (se quitan sus rangos)
+export function planSemana(actuales, dias, tramos, liberarOtros = true) {
+  const deseado = [...tramos].sort((a, b) => a[0].localeCompare(b[0]));
+  const borrar = [];
+  const crear = [];
+  for (let d = 1; d <= 7; d++) {
+    const delDia = actuales.filter((h) => h.diaSemana === d);
+    if (!dias.includes(d)) {
+      if (liberarOtros) borrar.push(...delDia);
+      continue;
+    }
+    const iguales = (h, [ini, fin]) => h.horaInicio === ini && h.horaFin === fin;
+    borrar.push(...delDia.filter((h) => !deseado.some((t) => iguales(h, t))));
+    deseado.filter((t) => !delDia.some((h) => iguales(h, t))).forEach(([horaInicio, horaFin]) => crear.push({ diaSemana: d, horaInicio, horaFin }));
+  }
+  return { borrar, crear };
+}
+
+// Ejecuta el plan en orden (primero borra, luego crea). alAvanzar(hechos, total) para mostrar el progreso.
+// Si algo falla se detiene y el error indica cuántos cambios alcanzaron a guardarse.
+export async function aplicarSemana({ borrar, crear }, alAvanzar = () => {}) {
+  const total = borrar.length + crear.length;
+  let hechos = 0;
+  try {
+    for (const h of borrar) {
+      await eliminarHorario(h.id);
+      alAvanzar(++hechos, total);
+    }
+    for (const h of crear) {
+      await crearHorario(h);
+      alAvanzar(++hechos, total);
+    }
+  } catch (e) {
+    throw Object.assign(new Error(`${e.message} Se guardaron ${hechos} de ${total} cambios; revisa tu semana.`), { status: e.status, hechos });
+  }
+  return total;
+}

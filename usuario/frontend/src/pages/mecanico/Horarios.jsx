@@ -9,11 +9,14 @@ import {
 import Modal from "../../components/admin/Modal";
 import Aviso from "../../components/admin/Aviso";
 import FormHorario from "./FormHorario";
+import FormSemana from "./FormSemana";
 import "../../components/admin/admin-ui.css";
 import "./Horarios.css";
 
 /* T21.2 – "Mis horarios": el mecánico registra por día de la semana
-   los rangos en que atiende (usa /mechanics/me/schedule, T21.1). */
+   los rangos en que atiende (usa /mechanics/me/schedule, T21.1).
+   Mejora: "Configurar semana" fija todos los días de una vez (días + tramos, con plantillas);
+   "+ Agregar" en cada día sigue sirviendo para los ajustes puntuales. */
 
 const IconoEditar = () => (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -37,6 +40,7 @@ function Horarios() {
   const [porEliminar, setPorEliminar] = useState(null);
   const [eliminando, setEliminando] = useState(false);
   const [aviso, setAviso] = useState(null);
+  const [semana, setSemana] = useState(false);
 
   const primeraCarga = resultado.clave === null;
   const cargando = resultado.clave !== recarga;
@@ -101,13 +105,29 @@ function Horarios() {
           <h2>Mis horarios</h2>
           <p>Registra los días y horas en que atiendes. Los clientes solo podrán reservar dentro de estos rangos.</p>
         </div>
-        <button type="button" className="btn btn-pri" onClick={() => setFormulario({ horario: null, dia: 1 })}>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          Agregar horario
-        </button>
+        <div className="hor-cab-acciones">
+          <button type="button" className="btn btn-sec" onClick={() => setFormulario({ horario: null, dia: 1 })} disabled={primeraCarga || !!error}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Agregar un horario
+          </button>
+          <button type="button" className="btn btn-pri" onClick={() => setSemana(true)} disabled={primeraCarga || !!error}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="4" y="5.5" width="16" height="14" rx="2.5" />
+              <path d="M8 3.5v4M16 3.5v4M4 10h16M8 14h8" />
+            </svg>
+            Configurar semana
+          </button>
+        </div>
       </div>
+
+      {!primeraCarga && !error && !horarios.length && (
+        <div className="hor-vacio">
+          <strong>Aún no registras tu horario.</strong> Usa <em>Configurar semana</em> para fijar todos los días de una vez (por ejemplo, de lunes a
+          sábado de 8:00 a 13:00 y de 14:00 a 18:00).
+        </div>
+      )}
 
       {!primeraCarga && !error && (
         <div className="hor-resumen" aria-live="polite">
@@ -206,6 +226,22 @@ function Horarios() {
             otros={otros}
             alGuardar={alGuardar}
             alCerrar={() => setFormulario(null)}
+          />
+        )}
+      </Modal>
+
+      {/* ---------- Semana completa ---------- */}
+      <Modal abierto={semana} alCerrar={() => setSemana(false)} titulo="Configurar mi semana">
+        {semana && (
+          <FormSemana
+            horarios={horarios}
+            alCerrar={() => setSemana(false)}
+            alAplicar={(resumen) => {
+              setRecarga((n) => n + 1);
+              if (!resumen) return;
+              setSemana(false);
+              avisar("ok", `Tu semana quedó lista: ${resumen.dias} ${resumen.dias === 1 ? "día" : "días"} y ${formatoHoras(resumen.minutos)} de atención.`);
+            }}
           />
         )}
       </Modal>
