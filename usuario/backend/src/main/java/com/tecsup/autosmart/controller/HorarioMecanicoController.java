@@ -33,6 +33,12 @@ public class HorarioMecanicoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(horarioService.crear(auth.getName(), request));
     }
 
+    @PutMapping("/week")
+    public ResponseEntity<List<HorarioResponse>> reemplazarSemana(@RequestBody List<HorarioRequest> semana,
+                                                                  Authentication auth) {
+        return ResponseEntity.ok(horarioService.reemplazarSemana(auth.getName(), semana));
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<HorarioResponse> actualizar(@PathVariable Integer id,
                                                       @Valid @RequestBody HorarioRequest request,
