@@ -38,7 +38,8 @@ fun ChecklistScreen(idOrden: Long, editable: Boolean, viewModel: ChecklistViewMo
             }
         })
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp),
+        // imePadding: deja espacio para el teclado y la observación que escribes queda visible
+        LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Text("Orden: $idOrden") }
             if (estado.cargando) item { CircularProgressIndicator(); Text("Consultando checklist...") }

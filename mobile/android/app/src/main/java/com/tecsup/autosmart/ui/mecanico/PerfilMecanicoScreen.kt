@@ -100,6 +100,7 @@ fun PerfilMecanicoScreen(viewModel: MecanicoViewModel, onBack: () -> Unit, onLog
         Modifier
             .fillMaxSize()
             .background(c.fondo)
+            .imePadding() // el teclado no tapa lo que escribes (especialidades, años)
             .verticalScroll(rememberScrollState())
     ) {
         Box(
