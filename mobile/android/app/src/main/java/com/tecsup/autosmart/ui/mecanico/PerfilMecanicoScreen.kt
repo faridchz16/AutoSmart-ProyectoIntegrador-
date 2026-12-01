@@ -15,6 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.platform.LocalContext
+import com.tecsup.autosmart.ui.cliente.SelectorModo
+import com.tecsup.autosmart.ui.theme.Apariencia
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
@@ -161,6 +166,15 @@ fun PerfilMecanicoScreen(viewModel: MecanicoViewModel, onBack: () -> Unit, onLog
                 Edicion(estado, viewModel, Modifier)
             }
         }
+        // Apariencia: claro / oscuro (igual que en el perfil del cliente)
+        Box(
+            Modifier
+                .padding(horizontal = 16.dp)
+                .offset(y = if (horizontal) (-24).dp else (-36).dp)
+                .padding(bottom = 16.dp)
+        ) {
+            TarjetaApariencia()
+        }
         // Cerrar sesión (igual que en el perfil del cliente)
         Box(
             Modifier
@@ -169,6 +183,33 @@ fun PerfilMecanicoScreen(viewModel: MecanicoViewModel, onBack: () -> Unit, onLog
                 .padding(bottom = 8.dp)
         ) {
             BotonCerrarSesionMecanico(enabled = !estado.guardando) { confirmarCerrarSesion = true }
+        }
+    }
+}
+
+/** Tarjeta "Apariencia" con el selector Claro | Oscuro; la elección se guarda en el celular. */
+@Composable
+private fun TarjetaApariencia() {
+    val c = coloresCliente()
+    val contexto = LocalContext.current
+    val oscuro = Apariencia.modoOscuro ?: isSystemInDarkTheme()
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = c.superficie,
+        border = BorderStroke(1.dp, c.borde),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.DarkMode, contentDescription = null, tint = c.texto, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.width(18.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Apariencia", color = c.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("Cambia el modo de la aplicación", color = c.textoSecundario, fontSize = 13.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            SelectorModo(oscuro = oscuro, modifier = Modifier.fillMaxWidth()) { Apariencia.cambiar(contexto, it) }
         }
     }
 }

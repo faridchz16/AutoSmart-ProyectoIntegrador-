@@ -586,9 +586,9 @@ private fun TarjetaAjustes(
     }
 }
 
-/** Control segmentado Claro | Oscuro. */
+/** Control segmentado Claro | Oscuro (también lo usa el perfil del mecánico). */
 @Composable
-private fun SelectorModo(oscuro: Boolean, modifier: Modifier, onCambiar: (Boolean) -> Unit) {
+internal fun SelectorModo(oscuro: Boolean, modifier: Modifier, onCambiar: (Boolean) -> Unit) {
     val c = coloresCliente()
     Row(
         modifier = modifier
